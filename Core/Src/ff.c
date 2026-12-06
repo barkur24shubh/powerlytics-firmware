@@ -1,3 +1,6 @@
+/* Size-optimised: the app image sits close to its flash limit and this library is not timing critical. */
+#pragma GCC optimize ("Os")
+
 /*----------------------------------------------------------------------------/
 /  FatFs - Generic FAT file system module  R0.12c                             /
 /-----------------------------------------------------------------------------/

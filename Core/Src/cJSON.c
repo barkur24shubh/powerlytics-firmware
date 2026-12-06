@@ -1,3 +1,6 @@
+/* Size-optimised: the app image sits close to its flash limit and this library is not timing critical. */
+#pragma GCC optimize ("Os")
+
 /*
   Copyright (c) 2009-2017 Dave Gamble and cJSON contributors
 
