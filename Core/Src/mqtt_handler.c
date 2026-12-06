@@ -256,12 +256,28 @@ static uint8_t mqtt_stop_for_ota_http(void)
     return 1U;
 }
 
+#define OTA_MQTT_RESUME_ATTEMPTS 5U
+
 static uint8_t mqtt_resume_after_ota_http(void)
 {
-    if (!MQTT_Connect(MQTT_HOST_URI,
-                      MQTT_PORT,
-                      MQTT_USERNAME,
-                      MQTT_PASSWORD)) {
+    /* The modem often rejects the first MQTT connect right after an HTTPS
+     * session ("connect command was not accepted") and accepts the next one a
+     * few seconds later. Giving up on the first failure abandoned an already
+     * downloaded and verified image and left the platform stuck at 1%. */
+    uint8_t connected = 0U;
+    for (uint8_t attempt = 1U; attempt <= OTA_MQTT_RESUME_ATTEMPTS; attempt++) {
+        if (MQTT_Connect(MQTT_HOST_URI,
+                         MQTT_PORT,
+                         MQTT_USERNAME,
+                         MQTT_PASSWORD)) {
+            connected = 1U;
+            break;
+        }
+        print("[OTA][MQTT] reconnect attempt %u/%u failed after HTTPS download\r\n",
+              (unsigned)attempt, (unsigned)OTA_MQTT_RESUME_ATTEMPTS);
+        osDelay(3000U);
+    }
+    if (!connected) {
         print("[OTA][MQTT] reconnect failed after HTTPS download\r\n");
         comm_manager_report_mqtt_disconnected();
         return 0U;
