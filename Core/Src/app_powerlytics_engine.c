@@ -3,6 +3,7 @@
 #include "app_rule_action.h"
 
 #include "app_board_io.h"
+#include "app_pulse.h"
 #include "app_debug_led.h"
 #include "app_log.h"
 #include "app_watchdog.h"
@@ -1292,6 +1293,13 @@ void app_powerlytics_engine_apply_config(const modbus_cfg_t *cfg)
     s_di[i].last_edge_ms = now;
   }
 
+  /* Pulse counters P1/P2 are DI_7/DI_8; the input mode is one setting for all inputs. */
+  app_pulse_set_input_mode(MODBUS_CFG_INPUT_DRY(&s_cfg) ? APP_INPUT_MODE_DRY : APP_INPUT_MODE_WET);
+  for (uint8_t ch = 0U; ch < APP_PULSE_CHANNELS; ch++) {
+    const powerlytics_point_cfg_t *pp = find_channel_point_any("DI_", 6 + ch);
+    if (pp && pp->enabled && pp->kind == POWERLYTICS_POINT_COUNTER) app_pulse_configure(ch, pp->debounce_ms, pp->edge);
+  }
+
   print("[ENGINE] config applied points=%u slaves=%u telemetry=%lu ms sample=%lu ms\r\n",
         s_cfg.point_count,
         s_cfg.slave_count,
@@ -1506,6 +1514,27 @@ const char *app_powerlytics_engine_build_telemetry(void)
     s_di[i].transitions = 0U;
     s_di[i].on_duration_ms = 0U;
     s_di[i].last_edge_ms = HAL_GetTick();
+  }
+
+  /* DI_7 / DI_8 are the pulse inputs P1 / P2. Reported only when the configuration has the point. A counter reports the
+   * running total (survives reboot), the same number as "last", and the pulses since the previous report. */
+  for (uint8_t ch = 0U; ch < APP_PULSE_CHANNELS; ch++) {
+    const powerlytics_point_cfg_t *p = find_channel_point_any("DI_", 6 + ch);
+    if (!p || !p->enabled) continue;
+    if (p->kind == POWERLYTICS_POINT_COUNTER) {
+      uint32_t total = app_pulse_count(ch);
+      uint32_t delta = app_pulse_delta_take(ch);
+      if (!first) jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, ",");
+      first = 0U;
+      jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, "\"%s\":{\"last\":%lu,\"count\":%lu,\"delta\":%lu}",
+                p->key, (unsigned long)total, (unsigned long)total, (unsigned long)delta);
+    } else if (p->kind == POWERLYTICS_POINT_DIGITAL) {
+      uint8_t on = app_pulse_input_active(ch);
+      if (!first) jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, ",");
+      first = 0U;
+      jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, "\"%s\":{\"last\":%u,\"transitions\":0,\"onDurationMs\":0}",
+                p->key, (unsigned)(p->active_high ? on : !on));
+    }
   }
 
   for (uint8_t i = 0U; i < ENGINE_AI_CHANNELS; i++) {

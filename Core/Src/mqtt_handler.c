@@ -11,6 +11,7 @@
 #include "mqtt_handler.h"
 #include "app_powerlytics_engine.h"
 #include "app_identity.h"
+#include "app_pulse.h"
 #include "mqtt_root_ca.h"
 #include "app_gateway_platform.h"
 #include "main.h"
@@ -2002,7 +2003,22 @@ static uint8_t handle_actuation_cjson(cJSON *root)
     uint8_t ok = 0U;
     const char *fail_reason = "relay_action_failed";
 
-    if (strcmp(action_str, "TURN_ON") == 0)
+    if (strcmp(action_str, "RESET_COUNTER") == 0 || strcmp(action_str, "SET_COUNTER") == 0)
+    {
+        /* Pulse counters are DI_7 / DI_8. RESET_COUNTER sets the total to 0, SET_COUNTER to "value" (a meter reading). */
+        uint8_t ch = (strcmp(port_str, "DI_7") == 0) ? 0U : (strcmp(port_str, "DI_8") == 0) ? 1U : 0xFFU;
+        cJSON *val = cJSON_GetObjectItem(root, "value");
+        double v = cJSON_IsNumber(val) ? val->valuedouble : 0.0;
+        fail_reason = "counter_action_failed";
+        if (ch == 0xFFU) fail_reason = "not_a_counter";
+        else if (action_str[0] == 'S' && (!cJSON_IsNumber(val) || v < 0.0 || v > 4294967295.0)) fail_reason = "invalid_value";
+        else
+        {
+            app_pulse_set_total(ch, action_str[0] == 'S' ? (uint32_t)v : 0U);
+            ok = 1U;
+        }
+    }
+    else if (strcmp(action_str, "TURN_ON") == 0)
     {
         if (!app_powerlytics_engine_relay_command_allowed(port_str, 1U)) fail_reason = "rule_active";
         else ok = app_relay_command(port_str, 1U, &fail_reason);

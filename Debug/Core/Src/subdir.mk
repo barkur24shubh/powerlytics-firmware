@@ -18,6 +18,7 @@ C_SRCS += \
 ../Core/Src/app_rule_action.c \
 ../Core/Src/app_identity.c \
 ../Core/Src/app_identity_core.c \
+../Core/Src/app_pulse.c \
 ../Core/Src/app_sd_card.c \
 ../Core/Src/app_watchdog.c \
 ../Core/Src/bsp_driver_sd.c \
@@ -74,6 +75,7 @@ OBJS += \
 ./Core/Src/app_rule_action.o \
 ./Core/Src/app_identity.o \
 ./Core/Src/app_identity_core.o \
+./Core/Src/app_pulse.o \
 ./Core/Src/app_sd_card.o \
 ./Core/Src/app_watchdog.o \
 ./Core/Src/bsp_driver_sd.o \
@@ -130,6 +132,7 @@ C_DEPS += \
 ./Core/Src/app_rule_action.d \
 ./Core/Src/app_identity.d \
 ./Core/Src/app_identity_core.d \
+./Core/Src/app_pulse.d \
 ./Core/Src/app_sd_card.d \
 ./Core/Src/app_watchdog.d \
 ./Core/Src/bsp_driver_sd.d \

@@ -322,6 +322,10 @@ typedef struct {
 
 /* ---------- Full config stored in FLASH ---------- */
 
+/* Device-level input mode (DRY contact / WET voltage), kept in bit 0 of the header's spare half-word so the stored
+ * configuration keeps its size. Not covered by the CRC, but the platform resends the configuration on every change. */
+#define MODBUS_CFG_INPUT_DRY(c) ((uint8_t)((c)->reserved_header & 1u))
+
 typedef struct {
   /*
    * Header used for flash validation.

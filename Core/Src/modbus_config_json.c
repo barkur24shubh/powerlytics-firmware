@@ -328,11 +328,13 @@ static void parse_digital_cfg(cJSON *digital, powerlytics_point_cfg_t *point)
 {
   if (!point) return;
 
-  point->edge = POWERLYTICS_EDGE_BOTH;
+  uint8_t is_counter = (point->kind == POWERLYTICS_POINT_COUNTER) ? 1U : 0U;
+  /* A pulse counter counts when its input becomes active, and a pulse can be short: 5 ms, not the 50 ms of a plain input. */
+  point->edge = is_counter ? POWERLYTICS_EDGE_RISING : POWERLYTICS_EDGE_BOTH;
   point->active_high = 1U;
   point->counter_width = 32U;
   point->rollover_at = 0xFFFFFFFFUL;
-  point->debounce_ms = POWERLYTICS_DEFAULT_DI_DEBOUNCE_MS;
+  point->debounce_ms = is_counter ? 5UL : POWERLYTICS_DEFAULT_DI_DEBOUNCE_MS;
 
   if (!cJSON_IsObject(digital)) return;
 
@@ -738,6 +740,10 @@ static bool modbus_cfg_parse_root(cJSON *root, modbus_cfg_t *cfg)
     flags |= (uint16_t)(minutes << 8);
   }
   cfg->reserved_flags = flags;
+
+  /* Device-level input mode: "dry" = dry contact to ground, anything else (or absent) = wet, voltage driven. */
+  cJSON *im = cJSON_GetObjectItemCaseSensitive(cfg_json, "inputMode");
+  cfg->reserved_header = (cJSON_IsString(im) && str_eq_ci(im->valuestring, "dry")) ? 1U : 0U;
 
   return true;
 }
