@@ -28,6 +28,7 @@ void app_relay_test(uint32_t step_ms);
 void app_relay_test_init(void);
 void app_relay_test_sequence(void);
 uint8_t app_relay_set_by_key(const char *port_key, uint8_t on);
+void app_relay_test_write(uint8_t idx, uint8_t on);   /* raw drive, no safety rules: bench self-test only */
 #ifndef APP_RELAY_MIN_SWITCH_MS
 #define APP_RELAY_MIN_SWITCH_MS 500U
 #endif

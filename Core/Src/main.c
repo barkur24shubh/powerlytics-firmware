@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "board_profile.h"
+#include "app_pulse.h"
 #include "cJSON.h"
 #include "debug_uart.h"
 #include "usb_device.h"
@@ -754,6 +755,7 @@ int main(void)
   app_watchdog_force_refresh();
 
   app_board_io_init(&hadc1);
+  app_pulse_init();
 
   app_boot_stage_enter(RTC_BOOT_STAGE_FLASH_INIT);
   app_gateway_flash_setup(&s_flash,
@@ -765,6 +767,8 @@ int main(void)
   connectivity_set_ota_flash(&s_flash);
   modbus_cfg_set_flash(&s_flash);
   app_identity_set_flash(&s_flash);
+  app_pulse_set_flash(&s_flash);
+  app_pulse_load();    /* pulse totals survive a reboot */
   app_identity_load(); /* before the configuration is applied: the record is the first source of the unit's id */
   app_watchdog_force_refresh();
 
@@ -867,6 +871,7 @@ int main(void)
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
   ModbusTaskHandle = osThreadNew(StartTask02, NULL, &ModbusTask_attributes);
   WatchdogTaskHandle = osThreadNew(StartWatchdogTask, NULL, &WatchdogTask_attributes);
+  app_pulse_task_start();
 
   print("[RTOS] tasks runtime=%s modbus=%s watchdog=%s heapFree=%lu\r\n",
         (defaultTaskHandle != NULL) ? "ok" : "FAIL",
@@ -1207,6 +1212,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
+    if (app_pulse_edge_isr(GPIO_Pin)) return;
     app_modbus_payload_di_edge_isr(GPIO_Pin);
 }
 

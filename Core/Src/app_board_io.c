@@ -1,4 +1,5 @@
 #include "app_board_io.h"
+#include "app_pulse.h"
 
 #include "board_profile.h"
 #include "stm32f4xx_hal.h"
@@ -292,7 +293,8 @@ void app_di_read_all(uint8_t out8[8])
 
   for (int i = 0; i < (int)DI_COUNT; i++) {
 #if BOARD_DI_ACTIVE_LOW
-    out8[i] = raw[i] ? 0U : 1U;
+    /* WET: LED on (voltage present) pulls the pin low. DRY: the pull-up keeps the LED on until the contact closes, so closed = pin high. */
+    out8[i] = (app_input_mode_get() == APP_INPUT_MODE_DRY) ? (raw[i] ? 1U : 0U) : (raw[i] ? 0U : 1U);
 #else
     out8[i] = raw[i];
 #endif
@@ -796,6 +798,11 @@ void app_relay_apply_safe_states(uint16_t on_mask, const char *why)
         relay_write(i, on);
         print("[RELAY] RO_%u safe state %s (%s)\r\n", (unsigned)(i + 1U), on ? "ON" : "OFF", why ? why : "");
     }
+}
+
+void app_relay_test_write(uint8_t idx, uint8_t on)
+{
+    relay_write(idx, on ? 1U : 0U);
 }
 
 uint8_t app_relay_set_by_key(const char *port_key, uint8_t on)
