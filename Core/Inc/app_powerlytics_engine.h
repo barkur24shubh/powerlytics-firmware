@@ -28,6 +28,14 @@ const char *app_powerlytics_engine_last_telemetry(uint32_t *seq);
 /* 1 when an outside command may set this relay; 0 while a rule in alarm holds it at the other state. */
 uint8_t app_powerlytics_engine_relay_command_allowed(const char *port_key, uint8_t requested);
 void app_powerlytics_engine_sample_due(void);
+
+/* Modbus write control (firmware 1.0.25). submit() validates against the stored write point and queues one write for
+ * the Modbus task (one at a time); it returns 1 when queued, 0 with *reason set (not_writable, out_of_range,
+ * bad_step, busy, slave_offline, unknown_write_point). The write runs between polls; take_result() hands back
+ * the outcome once (status "ACKED"/"FAILED", reason, read-back text in screen units) and returns 0 if none is ready. */
+uint8_t app_powerlytics_engine_modbus_write_submit(const char *act_id, const char *write_id, double value, const char **reason);
+uint8_t app_powerlytics_engine_modbus_write_take_result(char *act_id, size_t id_size, const char **status,
+                                                        const char **reason, char *readback, size_t rb_size);
 void app_powerlytics_engine_flush_events(void);
 void app_powerlytics_engine_di_edge_isr(uint16_t gpio_pin);
 

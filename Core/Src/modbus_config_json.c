@@ -444,11 +444,55 @@ static void parse_read_common(cJSON *r, mb_read_item_t *rc)
   parse_rules(cJSON_GetObjectItemCaseSensitive(r, "rules"), rc->rules, &rc->rule_count);
 }
 
-static uint8_t parse_slave(cJSON *s, mb_slave_cfg_t *sc)
+static void parse_write_points(cJSON *arr, mb_write_item_t *out, uint8_t *count)
 {
-  if (!cJSON_IsObject(s) || !sc) return 0U;
+  if (!cJSON_IsArray(arr) || !out || !count) return;
+  cJSON *w = NULL;
+  cJSON_ArrayForEach(w, arr) {
+    if (!cJSON_IsObject(w) || *count >= MODBUS_MAX_WRITES_PER_SLAVE) continue;
+    mb_write_item_t t;
+    memset(&t, 0, sizeof(t));
+    t.scale = 1.0f;
+    copy_json_str(t.write_id, sizeof(t.write_id), cJSON_GetObjectItemCaseSensitive(w, "writeId"));
+    if (t.write_id[0] == '\0') continue;
+    cJSON *obj = cJSON_GetObjectItemCaseSensitive(w, "object");
+    if (cJSON_IsString(obj) && str_eq_ci(obj->valuestring, "coil")) t.func = MB_WRITE_FUNC_COIL;
+    else if (cJSON_IsString(obj) && str_eq_ci(obj->valuestring, "holding")) t.func = MB_WRITE_FUNC_HOLDING;
+    else continue;
+    cJSON *a = json_get_any(w, "address", "start", "startAddress");
+    if (!cJSON_IsNumber(a) || a->valuedouble < 0.0 || a->valuedouble > 65535.0) continue;
+    t.addr = (uint16_t)a->valuedouble;
+    cJSON *dt = cJSON_GetObjectItemCaseSensitive(w, "dataType");
+    t.data_type = dtype_from_str(cJSON_IsString(dt) ? dt->valuestring : NULL);
+    if (t.func == MB_WRITE_FUNC_HOLDING &&
+        !(t.data_type == POWERLYTICS_DTYPE_UINT16 || t.data_type == POWERLYTICS_DTYPE_INT16 ||
+          t.data_type == POWERLYTICS_DTYPE_UINT32 || t.data_type == POWERLYTICS_DTYPE_INT32 ||
+          t.data_type == POWERLYTICS_DTYPE_FLOAT32)) continue;
+    cJSON *en = cJSON_GetObjectItemCaseSensitive(w, "endianness");
+    t.endianness = endian_from_str(cJSON_IsString(en) ? en->valuestring : NULL);
+    cJSON *num = cJSON_GetObjectItemCaseSensitive(w, "scale");
+    if (cJSON_IsNumber(num) && num->valuedouble != 0.0) t.scale = (float)num->valuedouble;
+    num = cJSON_GetObjectItemCaseSensitive(w, "offset");
+    if (cJSON_IsNumber(num)) t.offset = (float)num->valuedouble;
+    num = cJSON_GetObjectItemCaseSensitive(w, "min");
+    if (cJSON_IsNumber(num)) t.min = (float)num->valuedouble;
+    num = cJSON_GetObjectItemCaseSensitive(w, "max");
+    if (cJSON_IsNumber(num)) t.max = (float)num->valuedouble;
+    num = cJSON_GetObjectItemCaseSensitive(w, "step");
+    if (cJSON_IsNumber(num) && num->valuedouble > 0.0) t.step = (float)num->valuedouble;
+    if (t.func == MB_WRITE_FUNC_COIL) { t.min = 0.0f; t.max = 1.0f; t.step = 1.0f; t.scale = 1.0f; t.offset = 0.0f; }
+    else if (t.max < t.min) continue;
+    t.enabled = cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(w, "enabled")) ? 0U : 1U;
+    out[(*count)++] = t;
+  }
+}
+
+static uint8_t parse_slave(cJSON *s, mb_slave_cfg_t *sc, mb_write_item_t *wout, uint8_t *wcount)
+{
+  if (!cJSON_IsObject(s) || !sc || !wout || !wcount) return 0U;
 
   memset(sc, 0, sizeof(*sc));
+  *wcount = 0U;
   sc->baud = MODBUS_DEFAULT_SLAVE_BAUD;
   sc->data_bits = MODBUS_DEFAULT_SLAVE_DATA_BITS;
   sc->stop_bits = MODBUS_DEFAULT_SLAVE_STOP_BITS;
@@ -495,11 +539,14 @@ static uint8_t parse_slave(cJSON *s, mb_slave_cfg_t *sc)
 
   cJSON *regs = cJSON_GetObjectItemCaseSensitive(s, "reads");
   if (!cJSON_IsArray(regs)) regs = cJSON_GetObjectItemCaseSensitive(s, "registers");
-  if (!cJSON_IsArray(regs)) return 0U;
+  cJSON *wr = cJSON_GetObjectItemCaseSensitive(s, "writes");
+  if (!cJSON_IsArray(regs) && !cJSON_IsArray(wr)) return 0U;
+  parse_write_points(wr, wout, wcount);
 
   uint8_t ridx = 0U;
   cJSON *r = NULL;
-  cJSON_ArrayForEach(r, regs) {
+  cJSON *rlist = cJSON_IsArray(regs) ? regs : NULL;
+  cJSON_ArrayForEach(r, rlist) {
     if (!cJSON_IsObject(r) || ridx >= MODBUS_MAX_READS_PER_SLAVE) continue;
 
     mb_read_item_t tmp;
@@ -513,7 +560,7 @@ static uint8_t parse_slave(cJSON *s, mb_slave_cfg_t *sc)
     sc->reads[ridx++] = tmp;
   }
 
-  if (sc->slave_id == 0U || ridx == 0U) return 0U;
+  if (sc->slave_id == 0U || (ridx == 0U && *wcount == 0U)) return 0U;
 
   if (sc->unique_slave_id[0] == '\0') {
     snprintf(sc->unique_slave_id, sizeof(sc->unique_slave_id), "%u", sc->slave_id);
@@ -532,8 +579,13 @@ static void parse_slaves_array(cJSON *slaves, modbus_cfg_t *cfg)
     if (cfg->slave_count >= MODBUS_MAX_SLAVES) break;
 
     mb_slave_cfg_t parsed;
-    if (parse_slave(s, &parsed)) {
-      cfg->slaves[cfg->slave_count++] = parsed;
+    mb_write_item_t wparsed[MODBUS_MAX_WRITES_PER_SLAVE];
+    uint8_t wn = 0U;
+    if (parse_slave(s, &parsed, wparsed, &wn)) {
+      cfg->slaves[cfg->slave_count] = parsed;
+      cfg->write_count[cfg->slave_count] = wn;
+      memcpy(cfg->writes[cfg->slave_count], wparsed, sizeof(wparsed));
+      cfg->slave_count++;
     }
   }
 }
@@ -607,6 +659,8 @@ static const char *check_limits(cJSON *cfg_json)
         cJSON *reads = cJSON_GetObjectItemCaseSensitive(one, "reads");
         if (!cJSON_IsArray(reads)) reads = cJSON_GetObjectItemCaseSensitive(one, "registers");
         if (cJSON_IsArray(reads) && cJSON_GetArraySize(reads) > (int)MODBUS_MAX_READS_PER_SLAVE) return "too_many_reads";
+        cJSON *writes = cJSON_GetObjectItemCaseSensitive(one, "writes");
+        if (cJSON_IsArray(writes) && cJSON_GetArraySize(writes) > (int)MODBUS_MAX_WRITES_PER_SLAVE) return "too_many_writes";
       }
     }
   }

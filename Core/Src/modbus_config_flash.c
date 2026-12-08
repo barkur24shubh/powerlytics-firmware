@@ -87,7 +87,7 @@ static uint32_t cfg_crc32_calc(const modbus_cfg_t *cfg)
   crc = crc32_update(crc, bytes, crc_off);
   crc = crc32_update(crc, zero_crc, sizeof(zero_crc));
   crc = crc32_update(crc, bytes + crc_off + sizeof(uint32_t),
-                     (uint32_t)sizeof(modbus_cfg_t) - crc_off - (uint32_t)sizeof(uint32_t));
+                     cfg->length - crc_off - (uint32_t)sizeof(uint32_t));
   return ~crc;
 }
 
@@ -172,8 +172,9 @@ static uint32_t clamp_sample_interval_ms(uint32_t value)
 static bool cfg_is_valid(const modbus_cfg_t *cfg)
 {
   if (cfg->magic != MODBUS_CFG_MAGIC) return false;
-  if (cfg->version != MODBUS_CFG_VERSION) return false;
-  if (cfg->length != sizeof(modbus_cfg_t)) return false;
+  /* Version 5 is the current image; a version 4 image (before write points) is its prefix and still loads. */
+  if (!((cfg->version == MODBUS_CFG_VERSION && cfg->length == sizeof(modbus_cfg_t)) ||
+        (cfg->version == MODBUS_CFG_VERSION_PREV && cfg->length == MODBUS_CFG_V4_LENGTH))) return false;
 
   if (cfg->slave_count > MODBUS_MAX_SLAVES) return false;
   if (cfg->point_count > POWERLYTICS_MAX_POINTS) return false;
@@ -206,15 +207,23 @@ static uint32_t slot_hdr_crc(const cfg_slot_hdr_t *h)
 static uint8_t slot_read_hdr(uint32_t addr, cfg_slot_hdr_t *h)
 {
   if (!s_cfg_flash || !w25q_read(s_cfg_flash, addr, (uint8_t *)h, sizeof(*h))) return 0U;
-  if (h->magic != CFG_SLOT_MAGIC || h->length != sizeof(modbus_cfg_t)) return 0U;
+  if (h->magic != CFG_SLOT_MAGIC || (h->length != sizeof(modbus_cfg_t) && h->length != MODBUS_CFG_V4_LENGTH)) return 0U;
   return (slot_hdr_crc(h) == h->hdr_crc32) ? 1U : 0U;
 }
 
 static uint8_t slot_read_body(uint32_t addr, const cfg_slot_hdr_t *h, modbus_cfg_t *out)
 {
-  if (!w25q_read(s_cfg_flash, addr + CFG_SLOT_HDR_SIZE, (uint8_t *)out, sizeof(*out))) return 0U;
-  if (~crc32_update(0xFFFFFFFFu, out, sizeof(*out)) != h->crc32) return 0U;
-  return cfg_is_valid(out) ? 1U : 0U;
+  /* The body is h->length bytes: the current size, or the version 4 size (the write points then read as zero). */
+  memset(out, 0, sizeof(*out));
+  if (!w25q_read(s_cfg_flash, addr + CFG_SLOT_HDR_SIZE, (uint8_t *)out, h->length)) return 0U;
+  if (~crc32_update(0xFFFFFFFFu, out, h->length) != h->crc32) return 0U;
+  if (!cfg_is_valid(out)) return 0U;
+  if (out->version != MODBUS_CFG_VERSION) {
+    /* Upgraded in memory; the next save writes it as version 5. */
+    out->version = MODBUS_CFG_VERSION;
+    out->length = sizeof(modbus_cfg_t);
+  }
+  return 1U;
 }
 
 /* Newest valid slot: sets *addr / *seq and returns 1, or 0 when none. */

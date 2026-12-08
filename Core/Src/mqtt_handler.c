@@ -1847,9 +1847,22 @@ static void act_recent_remember(const char *id)
     s_act_recent_next = (uint8_t)((s_act_recent_next + 1U) % ACT_RECENT_IDS);
 }
 
+static void publish_actuation_ack_rb(const char *actuation_id,
+                                     const char *status,
+                                     const char *reason,
+                                     const char *readback);
+
 static void publish_actuation_ack(const char *actuation_id,
                                   const char *status,
                                   const char *reason)
+{
+    publish_actuation_ack_rb(actuation_id, status, reason, NULL);
+}
+
+static void publish_actuation_ack_rb(const char *actuation_id,
+                                     const char *status,
+                                     const char *reason,
+                                     const char *readback)
 {
     if (!actuation_id || actuation_id[0] == '\0') {
         actuation_id = "unknown";
@@ -1872,7 +1885,9 @@ static void publish_actuation_ack(const char *actuation_id,
     uint8_t slot = (uint8_t)((s_act_ack_head + s_act_ack_count) % ACT_ACK_OUTBOX_SLOTS);
     act_ack_slot_t *s = &s_act_ack_outbox[slot];
 
-    if (reason && reason[0]) {
+    if (readback && readback[0]) {
+        snprintf(s->payload, sizeof(s->payload), "{\"type\":\"actuation_ack\",\"actuationId\":\"%s\",\"status\":\"%s\",\"reason\":\"%s\",\"readback\":%s}", actuation_id, status, reason ? reason : "", readback);
+    } else if (reason && reason[0]) {
         snprintf(s->payload, sizeof(s->payload), "{\"type\":\"actuation_ack\",\"actuationId\":\"%s\",\"status\":\"%s\",\"reason\":\"%s\"}", actuation_id, status, reason);
     } else {
         snprintf(s->payload, sizeof(s->payload), "{\"type\":\"actuation_ack\",\"actuationId\":\"%s\",\"status\":\"%s\"}", actuation_id, status);
@@ -1888,6 +1903,18 @@ static void publish_actuation_ack(const char *actuation_id,
           (unsigned)s_act_ack_count);
 }
 
+/* A finished Modbus write (run by the Modbus task) becomes its acknowledgement here. */
+static void mqtt_pump_modbus_write_result(void)
+{
+    char wid[ACT_ID_MAX];
+    const char *wst = NULL, *wrs = NULL;
+    char wrb[24];
+    if (app_powerlytics_engine_modbus_write_take_result(wid, sizeof(wid), &wst, &wrs, wrb, sizeof(wrb))) {
+        if (wst && wst[0] == 'A') act_recent_remember(wid);
+        publish_actuation_ack_rb(wid, wst ? wst : "FAILED", wrs, wrb);
+    }
+}
+
 /* Publish queued acks, oldest first, at priority (no 3 s gap). Returns the
  * number still queued. Called by the runtime right after each downlink and
  * at the top of every loop, before telemetry. */
@@ -1897,6 +1924,8 @@ uint8_t MQTT_FlushActuationAcks(void)
      * arriving (and queueing acks) while each ack is published, so looping
      * until the outbox is empty never returned under a steady command stream
      * and held back telemetry and health (bench soak, 2026-11-17). */
+    mqtt_pump_modbus_write_result();
+
     uint8_t budget = s_act_ack_count;
     while (s_act_ack_count > 0U && budget-- > 0U) {
         act_ack_slot_t *s = &s_act_ack_outbox[s_act_ack_head];
@@ -2032,6 +2061,21 @@ static uint8_t handle_actuation_cjson(cJSON *root)
             app_pulse_set_total(ch, action_str[0] == 'S' ? (uint32_t)v : 0U);
             ok = 1U;
         }
+    }
+    else if (strcmp(action_str, "MODBUS_WRITE") == 0)
+    {
+        /* Queued for the Modbus task; the acknowledgement follows when the write and its read-back are done. */
+        cJSON *wid = cJSON_GetObjectItem(root, "writeId");
+        cJSON *val = cJSON_GetObjectItem(root, "value");
+        const char *why = "invalid_value";
+        if (s_ota_busy) why = "busy";   /* a firmware update is running: the Modbus bus and the restart must not be disturbed */
+        else if (strcmp(port_str, "MI_1") != 0) why = "not_a_modbus_port";
+        else if (!cJSON_IsString(wid) || !cJSON_IsNumber(val)) why = "invalid_value";
+        else if (app_powerlytics_engine_modbus_write_submit(id_str, wid->valuestring, val->valuedouble, &why)) {
+            return 1U;   /* result acked later */
+        }
+        publish_actuation_ack(id_str, "FAILED", why);
+        return 1U;
     }
     else if (strcmp(action_str, "TURN_ON") == 0)
     {

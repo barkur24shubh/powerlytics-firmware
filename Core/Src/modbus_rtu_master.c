@@ -325,3 +325,72 @@ HAL_StatusTypeDef mbm_read_discrete_inputs_02(mbm_t *m,
 {
   return mbm_read_bits(m, 0x02U, slave_id, start_addr, qty, timeout_ms, out_bits);
 }
+
+
+/* Sends req (CRC added here) and checks the reply: same slave, same function, CRC good, and the first
+ * echo_len bytes equal the request. */
+static HAL_StatusTypeDef mbm_write_txn(mbm_t *m, uint8_t *req, uint16_t body_len, uint16_t echo_len, uint32_t timeout_ms)
+{
+  uint16_t crc = mb_crc16(req, body_len);
+  req[body_len] = (uint8_t)(crc & 0xFFU);
+  req[body_len + 1U] = (uint8_t)(crc >> 8);
+  m->last_exc = 0U;
+
+  if (mbm_arm_rx_to_idle(m) != HAL_OK) return HAL_ERROR;
+  if (mbm_tx_frame(m, req, (uint16_t)(body_len + 2U)) != HAL_OK) return HAL_ERROR;
+  if (osSemaphoreAcquire(m->rx_sem, timeout_ms) != osOK) return HAL_TIMEOUT;
+
+  uint16_t n = m->rx_len;
+  if (n < 5U) return HAL_ERROR;
+  if (m->rx_buf[0] != req[0]) return HAL_ERROR;
+  uint16_t rx_crc;
+  if (m->rx_buf[1] == (uint8_t)(req[1] | 0x80U)) {
+    if (n < 5U) return HAL_ERROR;
+    rx_crc = (uint16_t)m->rx_buf[3] | ((uint16_t)m->rx_buf[4] << 8);
+    if (rx_crc != mb_crc16(m->rx_buf, 3U)) return HAL_ERROR;
+    m->last_exc = m->rx_buf[2];
+    return HAL_ERROR;
+  }
+  if (m->rx_buf[1] != req[1]) return HAL_ERROR;
+  uint16_t frame_len = (uint16_t)(echo_len + 2U);
+  if (n < frame_len) return HAL_ERROR;
+  rx_crc = (uint16_t)m->rx_buf[frame_len - 2U] | ((uint16_t)m->rx_buf[frame_len - 1U] << 8);
+  if (rx_crc != mb_crc16(m->rx_buf, (uint16_t)(frame_len - 2U))) return HAL_ERROR;
+  if (memcmp(m->rx_buf, req, echo_len) != 0) return HAL_ERROR;
+  return HAL_OK;
+}
+
+HAL_StatusTypeDef mbm_write_single_coil_05(mbm_t *m, uint8_t slave_id, uint16_t addr, uint8_t on, uint32_t timeout_ms)
+{
+  uint8_t req[8];
+  req[0] = slave_id; req[1] = 0x05U;
+  req[2] = (uint8_t)(addr >> 8); req[3] = (uint8_t)(addr & 0xFFU);
+  req[4] = on ? 0xFFU : 0x00U; req[5] = 0x00U;
+  return mbm_write_txn(m, req, 6U, 6U, timeout_ms);
+}
+
+HAL_StatusTypeDef mbm_write_single_reg_06(mbm_t *m, uint8_t slave_id, uint16_t addr, uint16_t value, uint32_t timeout_ms)
+{
+  uint8_t req[8];
+  req[0] = slave_id; req[1] = 0x06U;
+  req[2] = (uint8_t)(addr >> 8); req[3] = (uint8_t)(addr & 0xFFU);
+  req[4] = (uint8_t)(value >> 8); req[5] = (uint8_t)(value & 0xFFU);
+  return mbm_write_txn(m, req, 6U, 6U, timeout_ms);
+}
+
+HAL_StatusTypeDef mbm_write_multi_regs_16(mbm_t *m, uint8_t slave_id, uint16_t addr, const uint16_t *regs, uint8_t qty, uint32_t timeout_ms)
+{
+  if (!regs || qty < 1U || qty > 4U) return HAL_ERROR;
+  uint8_t req[7U + 8U + 2U];
+  req[0] = slave_id; req[1] = 0x10U;
+  req[2] = (uint8_t)(addr >> 8); req[3] = (uint8_t)(addr & 0xFFU);
+  req[4] = 0x00U; req[5] = qty;
+  req[6] = (uint8_t)(qty * 2U);
+  for (uint8_t i = 0U; i < qty; i++) {
+    req[7U + i * 2U] = (uint8_t)(regs[i] >> 8);
+    req[8U + i * 2U] = (uint8_t)(regs[i] & 0xFFU);
+  }
+  /* The reply echoes only slave, function, address and quantity (6 bytes). */
+  uint8_t body = (uint8_t)(7U + qty * 2U);
+  return mbm_write_txn(m, req, body, 6U, timeout_ms);
+}

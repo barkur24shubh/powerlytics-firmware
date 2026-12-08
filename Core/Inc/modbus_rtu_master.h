@@ -13,6 +13,7 @@ typedef struct {
 
   volatile uint16_t   rx_len;
   osSemaphoreId_t     rx_sem;
+  volatile uint8_t    last_exc;   /* exception code of the last write answered with an exception, else 0 */
 } mbm_t;
 
 /**
@@ -84,3 +85,9 @@ HAL_StatusTypeDef mbm_read_discrete_inputs_02(mbm_t *m,
                                              uint16_t qty,
                                              uint32_t timeout_ms,
                                              uint16_t *out_bits);
+
+/* Writes (functions 5, 6, 16). On an exception answer the result is HAL_ERROR and m->last_exc holds the code (1..4);
+ * no answer is HAL_TIMEOUT. The reply must echo the request (address and value, or address and quantity). */
+HAL_StatusTypeDef mbm_write_single_coil_05(mbm_t *m, uint8_t slave_id, uint16_t addr, uint8_t on, uint32_t timeout_ms);
+HAL_StatusTypeDef mbm_write_single_reg_06(mbm_t *m, uint8_t slave_id, uint16_t addr, uint16_t value, uint32_t timeout_ms);
+HAL_StatusTypeDef mbm_write_multi_regs_16(mbm_t *m, uint8_t slave_id, uint16_t addr, const uint16_t *regs, uint8_t qty, uint32_t timeout_ms);

@@ -477,13 +477,21 @@ static const char *severity_name(uint8_t severity)
 
 static void append_float(char *json, int max, int *idx, float value)
 {
-  int32_t milli = (int32_t)(value * 1000.0f);
-  if (value < 0.0f && milli == 0) jb_append(json, max, idx, "-");
-  if (milli < 0) {
-    jb_append(json, max, idx, "-%ld.%03ld", (long)((-milli) / 1000), (long)((-milli) % 1000));
-  } else {
-    jb_append(json, max, idx, "%ld.%03ld", (long)(milli / 1000), (long)(milli % 1000));
+  /* Three decimals, rounded to nearest (it used to cut off: 23.45 printed 23.449), over the whole 32-bit range
+   * (it used to stop at 2147483.647: a uint32 register read 2147483.647 for any larger value). A value that is not
+   * a number is sent as 0. The whole part is kept in 32 bits because newlib-nano printf has no 64-bit format. */
+  if (value != value) value = 0.0f;
+  uint8_t neg = (value < 0.0f) ? 1U : 0U;
+  double a = neg ? -(double)value : (double)value;
+  if (a > 4294967295.0) a = 4294967295.0;
+  uint32_t whole = (uint32_t)a;
+  uint32_t milli = (uint32_t)((a - (double)whole) * 1000.0 + 0.5);
+  if (milli >= 1000U) {
+    milli -= 1000U;
+    if (whole < 0xFFFFFFFFUL) whole++;
   }
+  if (neg && whole == 0U && milli == 0U) neg = 0U;
+  jb_append(json, max, idx, "%s%lu.%03lu", neg ? "-" : "", (unsigned long)whole, (unsigned long)milli);
 }
 
 static uint8_t event_queue_has_space(void)
@@ -1009,13 +1017,23 @@ static HAL_StatusTypeDef mb_read_by_func(uint8_t func,
   return HAL_ERROR;
 }
 
+/* One register: BADC and DCBA mean the two bytes arrive swapped (ABCD and CDAB leave a single register as it is). */
+static uint16_t modbus_reg16(const mb_read_item_t *rc, const uint16_t *regs)
+{
+  uint16_t r = regs[0];
+  if (rc->qty <= 1U && (rc->endianness == POWERLYTICS_ENDIAN_BADC || rc->endianness == POWERLYTICS_ENDIAN_DCBA)) {
+    r = (uint16_t)((r << 8) | (r >> 8));
+  }
+  return r;
+}
+
 static uint32_t modbus_decode_u32(const mb_read_item_t *rc, const uint16_t *regs)
 {
   if (!rc || !regs) return 0U;
 
   uint32_t v32 = ((uint32_t)regs[0] << 16);
   if (rc->qty > 1U) v32 |= regs[1];
-  else v32 = regs[0];
+  else v32 = modbus_reg16(rc, regs);
 
   if (rc->qty >= 2U) {
     uint8_t a = (uint8_t)(regs[0] >> 8);
@@ -1038,9 +1056,10 @@ static float modbus_decode_value(const mb_read_item_t *rc, const uint16_t *regs)
   if (!rc || !regs) return 0.0f;
 
   uint32_t v32 = modbus_decode_u32(rc, regs);
+  uint16_t r16 = modbus_reg16(rc, regs);
   float raw = 0.0f;
   switch (rc->data_type) {
-    case POWERLYTICS_DTYPE_INT16: raw = (float)((int16_t)regs[0]); break;
+    case POWERLYTICS_DTYPE_INT16: raw = (float)((int16_t)r16); break;
     case POWERLYTICS_DTYPE_UINT32: raw = (float)v32; break;
     case POWERLYTICS_DTYPE_INT32: raw = (float)((int32_t)v32); break;
     case POWERLYTICS_DTYPE_FLOAT32: {
@@ -1051,10 +1070,10 @@ static float modbus_decode_value(const mb_read_item_t *rc, const uint16_t *regs)
     }
     case POWERLYTICS_DTYPE_BOOL:
     case POWERLYTICS_DTYPE_BIT:
-      raw = ((regs[0] & (uint16_t)(1UL << (rc->bit_index & 0x0FU))) != 0U) ? 1.0f : 0.0f;
+      raw = ((r16 & (uint16_t)(1UL << (rc->bit_index & 0x0FU))) != 0U) ? 1.0f : 0.0f;
       break;
     default:
-      raw = (float)regs[0];
+      raw = (float)r16;
       break;
   }
 
@@ -1132,7 +1151,10 @@ static void poll_one_modbus_due(uint32_t now)
 {
   if (!s_cfg_valid || s_cfg.slave_count == 0U || !s_mbm) return;
 
-  for (uint8_t si = 0U; si < s_cfg.slave_count; si++) {
+  /* Start after the slave served last, so a slave that is slow or silent cannot keep the others waiting. */
+  static uint8_t s_next_slave;
+  for (uint8_t k = 0U; k < s_cfg.slave_count; k++) {
+    uint8_t si = (uint8_t)((s_next_slave + k) % s_cfg.slave_count);
     const mb_slave_cfg_t *sc = &s_cfg.slaves[si];
     uint32_t interval = sc->interval_ms ? sc->interval_ms : ENGINE_MODBUS_DEFAULT_INTERVAL_MS;
     if ((int32_t)(now - s_modbus_next_poll[si]) < 0) continue;
@@ -1141,6 +1163,7 @@ static void poll_one_modbus_due(uint32_t now)
       s_modbus_next_poll[si] = now + interval;
       continue;
     }
+    s_next_slave = (uint8_t)((si + 1U) % s_cfg.slave_count);
 
     uint8_t ri = s_modbus_next_read[si];
     if (ri >= sc->read_count) ri = 0U;
@@ -1196,16 +1219,231 @@ static void poll_one_modbus_due(uint32_t now)
       modbus_read_runtime_t *rt = &s_mi[si][ri];
       if (rt->retry_attempt < sc->retries) {
         rt->retry_attempt++;
-        s_modbus_next_poll[si] = now + 10U;
+        s_modbus_next_poll[si] = HAL_GetTick() + 10U; /* now was taken before the transaction */
         return;
       }
       rt->retry_attempt = 0U;
+      /* Every try failed (no answer, bad CRC, exception): the register has no current value. It is left out of the
+       * telemetry until a read succeeds again, rather than reporting the old value or a 0 as if it were live. */
+      rt->present = 0U;
     }
 
     s_modbus_next_read[si] = (uint8_t)((ri + 1U) % sc->read_count);
-    s_modbus_next_poll[si] = now + interval;
+    s_modbus_next_poll[si] = HAL_GetTick() + interval;
     return;
   }
+}
+
+
+/* ---------- Modbus write control ---------- */
+
+typedef struct {
+  volatile uint8_t state;           /* 0 idle, 1 queued, 2 result ready */
+  uint8_t  si, wi;
+  uint32_t queued_ms;
+  float    value;
+  char     act_id[40];
+  const char *status;
+  const char *reason;
+  char     readback[24];
+} mbw_job_t;
+
+static mbw_job_t s_mbw;
+
+#define MBW_MAX_QUEUE_AGE_MS 30000UL
+
+static uint8_t mbw_slave_online(uint8_t si)
+{
+  const mb_slave_cfg_t *sc = &s_cfg.slaves[si];
+  if (sc->read_count == 0U) return 1U;
+  for (uint8_t r = 0U; r < sc->read_count; r++) if (s_mi[si][r].present) return 1U;
+  return 0U;
+}
+
+/* Value in screen units as text with 3 decimals (no float printf). */
+static void mbw_format(char *out, size_t n, float v)
+{
+  int idx = 0;
+  char tmp[24];
+  append_float(tmp, (int)sizeof(tmp), &idx, v);
+  if (idx < 0) idx = 0;
+  if ((size_t)idx >= n) idx = (int)n - 1;
+  memcpy(out, tmp, (size_t)idx);
+  out[idx] = '\0';
+}
+
+uint8_t app_powerlytics_engine_modbus_write_submit(const char *act_id, const char *write_id, double value, const char **reason)
+{
+  const char *why = "unknown_write_point";
+  if (!s_cfg_valid || !act_id || !write_id) { if (reason) *reason = why; return 0U; }
+  for (uint8_t si = 0U; si < s_cfg.slave_count; si++) {
+    const mb_slave_cfg_t *sc = &s_cfg.slaves[si];
+    for (uint8_t wi = 0U; wi < s_cfg.write_count[si]; wi++) {
+      const mb_write_item_t *w = &s_cfg.writes[si][wi];
+      if (strncmp(w->write_id, write_id, sizeof(w->write_id)) != 0) continue;
+      if (!w->enabled) { why = "not_writable"; goto fail; }
+      if (value != value || value < (double)w->min - 1e-6 || value > (double)w->max + 1e-6) { why = "out_of_range"; goto fail; }
+      if (w->step > 0.0f) {
+        double q = (value - (double)w->min) / (double)w->step;
+        double d = q - (double)(int32_t)(q + (q < 0 ? -0.5 : 0.5));
+        if (d < 0) d = -d;
+        if (d > 1e-4) { why = "bad_step"; goto fail; }
+      }
+      if (!mbw_slave_online(si)) { why = "slave_offline"; goto fail; }
+      if (s_mbw.state != 0U) { why = "busy"; goto fail; }
+      strncpy(s_mbw.act_id, act_id, sizeof(s_mbw.act_id) - 1U);
+      s_mbw.act_id[sizeof(s_mbw.act_id) - 1U] = '\0';
+      s_mbw.si = si; s_mbw.wi = wi; s_mbw.value = (float)value;
+      s_mbw.queued_ms = HAL_GetTick();
+      __asm volatile("" ::: "memory");
+      s_mbw.state = 1U;
+      return 1U;
+    }
+  }
+fail:
+  if (reason) *reason = why;
+  return 0U;
+}
+
+uint8_t app_powerlytics_engine_modbus_write_take_result(char *act_id, size_t id_size, const char **status,
+                                                        const char **reason, char *readback, size_t rb_size)
+{
+  if (s_mbw.state != 2U) return 0U;
+  if (act_id && id_size) { strncpy(act_id, s_mbw.act_id, id_size - 1U); act_id[id_size - 1U] = '\0'; }
+  if (status) *status = s_mbw.status;
+  if (reason) *reason = s_mbw.reason;
+  if (readback && rb_size) { strncpy(readback, s_mbw.readback, rb_size - 1U); readback[rb_size - 1U] = '\0'; }
+  s_mbw.state = 0U;
+  return 1U;
+}
+
+/* raw 32 bits of a register value for the write point's data type */
+static uint32_t mbw_raw32(const mb_write_item_t *w, float screen)
+{
+  double raw = ((double)screen - (double)w->offset) / (double)w->scale;
+  switch (w->data_type) {
+    case POWERLYTICS_DTYPE_FLOAT32: { union { uint32_t u; float f; } c; c.f = (float)raw; return c.u; }
+    case POWERLYTICS_DTYPE_INT16:
+    case POWERLYTICS_DTYPE_INT32: { int32_t v = (int32_t)(raw + (raw < 0 ? -0.5 : 0.5)); return (uint32_t)v; }
+    default: { if (raw < 0) raw = 0; return (uint32_t)(raw + 0.5); }
+  }
+}
+
+static uint8_t mbw_is32(const mb_write_item_t *w)
+{
+  return (w->data_type == POWERLYTICS_DTYPE_UINT32 || w->data_type == POWERLYTICS_DTYPE_INT32 ||
+          w->data_type == POWERLYTICS_DTYPE_FLOAT32) ? 1U : 0U;
+}
+
+/* 32-bit raw to the two registers on the wire, and back (same byte orders as reads). */
+static void mbw_regs_from_u32(const mb_write_item_t *w, uint32_t v, uint16_t *r)
+{
+  uint8_t a = (uint8_t)(v >> 24), b = (uint8_t)(v >> 16), c = (uint8_t)(v >> 8), d = (uint8_t)v;
+  switch (w->endianness) {
+    case POWERLYTICS_ENDIAN_BADC: r[0] = (uint16_t)((b << 8) | a); r[1] = (uint16_t)((d << 8) | c); break;
+    case POWERLYTICS_ENDIAN_CDAB: r[0] = (uint16_t)((c << 8) | d); r[1] = (uint16_t)((a << 8) | b); break;
+    case POWERLYTICS_ENDIAN_DCBA: r[0] = (uint16_t)((d << 8) | c); r[1] = (uint16_t)((b << 8) | a); break;
+    default: r[0] = (uint16_t)((a << 8) | b); r[1] = (uint16_t)((c << 8) | d); break;
+  }
+}
+
+static uint32_t mbw_u32_from_regs(const mb_write_item_t *w, const uint16_t *r)
+{
+  uint8_t a = (uint8_t)(r[0] >> 8), b = (uint8_t)r[0], c = (uint8_t)(r[1] >> 8), d = (uint8_t)r[1];
+  switch (w->endianness) {
+    case POWERLYTICS_ENDIAN_BADC: return ((uint32_t)b << 24) | ((uint32_t)a << 16) | ((uint32_t)d << 8) | c;
+    case POWERLYTICS_ENDIAN_CDAB: return ((uint32_t)c << 24) | ((uint32_t)d << 16) | ((uint32_t)a << 8) | b;
+    case POWERLYTICS_ENDIAN_DCBA: return ((uint32_t)d << 24) | ((uint32_t)c << 16) | ((uint32_t)b << 8) | a;
+    default: return ((uint32_t)a << 24) | ((uint32_t)b << 16) | ((uint32_t)c << 8) | d;
+  }
+}
+
+static float mbw_screen_from_raw(const mb_write_item_t *w, uint32_t raw32)
+{
+  float raw;
+  switch (w->data_type) {
+    case POWERLYTICS_DTYPE_FLOAT32: { union { uint32_t u; float f; } c; c.u = raw32; raw = c.f; break; }
+    case POWERLYTICS_DTYPE_INT16: raw = (float)(int16_t)raw32; break;
+    case POWERLYTICS_DTYPE_INT32: raw = (float)(int32_t)raw32; break;
+    default: raw = (float)raw32; break;
+  }
+  return raw * w->scale + w->offset;
+}
+
+static const char *mbw_fail_reason(HAL_StatusTypeDef st)
+{
+  if (st == HAL_TIMEOUT) return "modbus_timeout";
+  switch (s_mbm->last_exc) {
+    case 1U: return "modbus_exception_01";
+    case 2U: return "modbus_exception_02";
+    case 3U: return "modbus_exception_03";
+    case 4U: return "modbus_exception_04";
+    default: return "modbus_error";
+  }
+}
+
+static void mbw_finish(const char *status, const char *reason)
+{
+  s_mbw.status = status;
+  s_mbw.reason = reason;
+  __asm volatile("" ::: "memory");
+  s_mbw.state = 2U;
+}
+
+/* Runs from the Modbus task, between polls. One write, no retry; reads the value back. */
+static void mbw_service(void)
+{
+  if (s_mbw.state != 1U) return;
+  s_mbw.readback[0] = '\0';
+  if (!s_cfg_valid || s_mbw.si >= s_cfg.slave_count || s_mbw.wi >= s_cfg.write_count[s_mbw.si]) {
+    mbw_finish("FAILED", "config_changed");
+    return;
+  }
+  if ((HAL_GetTick() - s_mbw.queued_ms) > MBW_MAX_QUEUE_AGE_MS) { mbw_finish("FAILED", "expired"); return; }
+
+  const mb_slave_cfg_t *sc = &s_cfg.slaves[s_mbw.si];
+  const mb_write_item_t *w = &s_cfg.writes[s_mbw.si][s_mbw.wi];
+  uint32_t tmo = sc->timeout_ms ? sc->timeout_ms : ENGINE_MODBUS_DEFAULT_TIMEOUT_MS;
+
+  if (mb_apply_slave_serial(sc) != HAL_OK) { mbw_finish("FAILED", "modbus_error"); return; }
+
+  HAL_StatusTypeDef st;
+  uint16_t regs[2] = {0U, 0U};
+  uint32_t want = 0U;
+  uint16_t back[2] = {0U, 0U};
+
+  if (w->func == MB_WRITE_FUNC_COIL) {
+    want = (s_mbw.value != 0.0f) ? 1U : 0U;
+    st = mbm_write_single_coil_05(s_mbm, sc->slave_id, w->addr, (uint8_t)want, tmo);
+  } else if (mbw_is32(w)) {
+    want = mbw_raw32(w, s_mbw.value);
+    mbw_regs_from_u32(w, want, regs);
+    st = mbm_write_multi_regs_16(s_mbm, sc->slave_id, w->addr, regs, 2U, tmo);
+  } else {
+    uint16_t r16 = (uint16_t)mbw_raw32(w, s_mbw.value);
+    want = r16;
+    if (w->endianness == POWERLYTICS_ENDIAN_BADC || w->endianness == POWERLYTICS_ENDIAN_DCBA) r16 = (uint16_t)((r16 << 8) | (r16 >> 8));
+    st = mbm_write_single_reg_06(s_mbm, sc->slave_id, w->addr, r16, tmo);
+  }
+  if (st != HAL_OK) { mbw_finish("FAILED", mbw_fail_reason(st)); return; }
+
+  /* Read back the same address and compare with what was written. */
+  uint8_t n = (w->func == MB_WRITE_FUNC_HOLDING && mbw_is32(w)) ? 2U : 1U;
+  HAL_StatusTypeDef rs = mb_read_by_func(w->func == MB_WRITE_FUNC_COIL ? 1U : 3U, sc->slave_id, w->addr, n, tmo, back);
+  if (rs != HAL_OK) { mbw_finish("FAILED", "readback_failed"); return; }
+
+  uint32_t got;
+  if (w->func == MB_WRITE_FUNC_COIL) got = back[0] ? 1U : 0U;
+  else if (n == 2U) got = mbw_u32_from_regs(w, back);
+  else {
+    got = back[0];
+    if (w->endianness == POWERLYTICS_ENDIAN_BADC || w->endianness == POWERLYTICS_ENDIAN_DCBA) got = (uint16_t)((got << 8) | (got >> 8));
+  }
+  float shown = (w->func == MB_WRITE_FUNC_COIL) ? (float)got : mbw_screen_from_raw(w, got);
+  mbw_format(s_mbw.readback, sizeof(s_mbw.readback), shown);
+  if (w->func == MB_WRITE_FUNC_HOLDING && !mbw_is32(w)) got &= 0xFFFFU;
+  if (got != want) { mbw_finish("FAILED", "readback_mismatch"); return; }
+  mbw_finish("ACKED", NULL);
 }
 
 void app_powerlytics_engine_set_flash(W25Q_Handle *flash)
@@ -1340,6 +1578,7 @@ void app_powerlytics_engine_sample_due(void)
 {
   service_pending_di_edges();
   act_service();
+  mbw_service();
 
   if (!s_cfg_valid) return;
 
@@ -1585,11 +1824,14 @@ const char *app_powerlytics_engine_build_telemetry(void)
       const mb_slave_cfg_t *sc = &s_cfg.slaves[si];
       if (si > 0U) jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, ",");
       jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, "{\"slaveId\":\"%s\",\"registers\":[", sc->unique_slave_id);
+      uint8_t reg_first = 1U;
       for (uint8_t ri = 0U; ri < sc->read_count; ri++) {
         app_watchdog_force_refresh();
         const mb_read_item_t *rc = &sc->reads[ri];
         modbus_read_runtime_t *rt = &s_mi[si][ri];
-        if (ri > 0U) jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, ",");
+        if (!rt->present) continue;
+        if (!reg_first) jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, ",");
+        reg_first = 0U;
         jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, "{\"readId\":\"%s\",", rc->read_id);
         if (rc->kind == POWERLYTICS_MODBUS_KIND_ANALOG) {
           jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, "\"last\":"); append_float(s_telemetry_json, ENGINE_JSON_MAX, &idx, rt->last);

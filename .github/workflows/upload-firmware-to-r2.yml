@@ -289,7 +289,11 @@ jobs:
           for name in BACKEND_API_URL FIRMWARE_WEBHOOK_API_KEY; do
             if [[ -z "${!name:-}" ]]; then echo "::error::Missing GitHub Actions secret: ${name}"; exit 1; fi
           done
+          # Highlights shown behind the (i) button in the admin panel: release-notes/<version>.md, one line each.
+          release_notes=""
+          if [[ -f "release-notes/${FIRMWARE_VERSION}.md" ]]; then release_notes="$(head -c 4000 "release-notes/${FIRMWARE_VERSION}.md")"; fi
           payload="$(jq -n \
+            --arg releaseNotes "${release_notes}" \
             --arg deviceModelId "${DEVICE_MODEL_ID}" \
             --arg deviceModel "${BOARD_SLUG}" \
             --arg version "${FIRMWARE_VERSION}" \
@@ -298,7 +302,7 @@ jobs:
             --arg sourceCommitSha "${GITHUB_SHA}" \
             --arg sourceRepo "${GITHUB_REPOSITORY}" \
             --argjson sizeBytes "${{ steps.release.outputs.size_bytes }}" \
-            '{deviceModelId:$deviceModelId,deviceModel:$deviceModel,version:$version,checksumSha256:$checksumSha256,signatureEd25519:$signatureEd25519,sizeBytes:$sizeBytes,sourceCommitSha:$sourceCommitSha,sourceRepo:$sourceRepo}')"
+            '{deviceModelId:$deviceModelId,deviceModel:$deviceModel,version:$version,checksumSha256:$checksumSha256,signatureEd25519:$signatureEd25519,sizeBytes:$sizeBytes,sourceCommitSha:$sourceCommitSha,sourceRepo:$sourceRepo} + (if $releaseNotes == "" then {} else {releaseNotes:$releaseNotes} end)')"
 
           response_file="$(mktemp)"
           trap 'rm -f "${response_file}"' EXIT

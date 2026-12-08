@@ -3,6 +3,7 @@
 //#include <stdint.h>
 //#include <stdbool.h>
 //#include <string.h>
+#include <stddef.h>
 //
 ///* ---------- Config metadata ---------- */
 //
@@ -101,12 +102,14 @@
 /* ---------- Config metadata ---------- */
 
 #define MODBUS_CFG_MAGIC     0x4D424346u   // 'MBCF'
-#define MODBUS_CFG_VERSION   4u            // full points[] contract plus per-point debounce
+#define MODBUS_CFG_VERSION   5u            // v5: write points appended after the slaves; v4 images still load
+#define MODBUS_CFG_VERSION_PREV 4u
 
 /* ---------- Limits ---------- */
 
 #define MODBUS_MAX_SLAVES            4u
 #define MODBUS_MAX_READS_PER_SLAVE   6u
+#define MODBUS_MAX_WRITES_PER_SLAVE  4u   /* memory-bound: 4 x 64 B per slave, in RAM twice and in the flash slot */
 #define POWERLYTICS_MAX_POINTS        24u
 #define POWERLYTICS_MAX_RULES_PER_POINT 2u
 #define POWERLYTICS_MAX_CONTEXT_KEYS  2u
@@ -288,6 +291,28 @@ typedef struct {
   powerlytics_rule_cfg_t rules[POWERLYTICS_MAX_RULES_PER_POINT];
 } mb_read_item_t;
 
+/* ---------- One write point (coil or holding register), 64 bytes ---------- */
+
+#define MB_WRITE_FUNC_COIL     5u   /* FC5, 0 or 1 */
+#define MB_WRITE_FUNC_HOLDING  6u   /* FC6 for 16-bit types, FC16 for 32-bit types */
+
+typedef struct {
+  char     write_id[MODBUS_UUID_STR_LEN];
+  uint8_t  func;          /* MB_WRITE_FUNC_* */
+  uint16_t addr;
+  uint8_t  data_type;     /* powerlytics_data_type_t: uint16, int16, uint32, int32, float32 (registers only) */
+  uint8_t  endianness;    /* powerlytics_endianness_t */
+  uint8_t  enabled;
+  uint8_t  reserved;
+  float    scale;         /* screen value = raw * scale + offset */
+  float    offset;
+  float    min;           /* limits in screen units, enforced on the unit */
+  float    max;
+  float    step;          /* 0 = no step check */
+} mb_write_item_t;
+
+_Static_assert(sizeof(mb_write_item_t) == 64u, "mb_write_item_t size");
+
 /* ---------- One slave definition ---------- */
 
 typedef struct {
@@ -374,7 +399,17 @@ typedef struct {
   uint16_t       reserved_flags;   /* bits 0-7: relay i safe state ON; bits 8-15: link-loss minutes before safe state (0 = hold) */
   mb_slave_cfg_t slaves[MODBUS_MAX_SLAVES];
 
+  /* Write points (version 5), appended AFTER the slaves on purpose: a version 4 image is a strict prefix of this
+   * struct, so a unit updated to version 5 still loads its saved configuration (the tail reads as zero: no write
+   * points) instead of losing it. write_count[i] and writes[i][] belong to slaves[i]. */
+  uint8_t         write_count[MODBUS_MAX_SLAVES];
+  mb_write_item_t writes[MODBUS_MAX_SLAVES][MODBUS_MAX_WRITES_PER_SLAVE];
+
 } modbus_cfg_t;
+
+/* Length of a version 4 stored image (everything before the write points). */
+#define MODBUS_CFG_V4_LENGTH  13040u
+_Static_assert(offsetof(modbus_cfg_t, write_count) == MODBUS_CFG_V4_LENGTH, "the write points must start exactly where a version 4 image ends");
 
 #ifndef POWERLYTICS_UART_DEBUG_ENABLED
 #define POWERLYTICS_UART_DEBUG_ENABLED 1U
