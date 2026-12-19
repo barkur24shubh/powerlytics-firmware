@@ -10,6 +10,7 @@ void app_board_io_init(ADC_HandleTypeDef *hadc);
 void app_di_read_raw_all(uint8_t out8[8]);
 void app_di_read_all(uint8_t out8[8]);
 int8_t app_di_index_from_gpio_pin(uint16_t gpio_pin);
+uint16_t app_di_gpio_pin_from_index(uint8_t index);   /* 0 when there is no such input */
 
 /* ADC */
 void app_adc_set_secondary_uart(UART_HandleTypeDef *huart);
@@ -36,7 +37,8 @@ uint8_t app_relay_command(const char *port_key, uint8_t on, const char **reason)
 void    app_relay_apply_safe_states(uint16_t on_mask, const char *why);
 uint32_t app_relay_last_command_tick(void);   /* 0 = never; HAL tick of the last cloud relay command */
 uint8_t  app_relay_count(void);
-uint8_t app_relay_get_by_key(const char *port_key);
+uint8_t app_relay_get_by_key(const char *port_key);     /* the output as commanded */
+uint8_t app_relay_state_by_key(const char *port_key);   /* the contact, from the relay feedback */
 void app_relay_get_all(uint8_t out5[5]);
 uint8_t app_relay_feedback_get_by_key(const char *port_key);
 void app_relay_feedback_debug_print(void);

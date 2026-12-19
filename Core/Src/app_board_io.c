@@ -9,8 +9,11 @@
 #include <stdint.h>
 #include <string.h>
 
-#ifndef RELAY_FEEDBACK_SETTLE_MS
-#define RELAY_FEEDBACK_SETTLE_MS 30U
+#ifndef RELAY_FEEDBACK_TIMEOUT_MS
+#define RELAY_FEEDBACK_TIMEOUT_MS 200U   /* longest wait for the contact to follow a command */
+#endif
+#ifndef RELAY_FEEDBACK_STABLE_MS
+#define RELAY_FEEDBACK_STABLE_MS 20U     /* it must hold that long, so contact bounce is not taken as the result */
 #endif
 
 static const board_gpio_pin_t g_relays[] = BOARD_RELAY_PINS_INITIALIZER;
@@ -152,7 +155,7 @@ static void Relay_Feedback_GPIO_Init_User(void)
   GPIO_InitTypeDef gpio = {0};
 
   gpio.Mode = GPIO_MODE_INPUT;
-  gpio.Pull = GPIO_PULLUP;
+  gpio.Pull = GPIO_PULLUP;   /* keeps an open feedback path reading OFF instead of floating */
   gpio.Speed = GPIO_SPEED_FREQ_LOW;
 
   for (uint8_t i = 0U; i < BOARD_RELAY_FEEDBACK_COUNT; i++) {
@@ -184,6 +187,34 @@ static uint8_t relay_feedback_read(uint8_t relay_index)
   return 0U;
 #endif
 }
+
+#if BOARD_RELAY_FEEDBACK_COUNT > 0U
+/* Returns 1 once the feedback contact shows the wanted state and keeps showing it. */
+static uint8_t relay_feedback_confirm(uint8_t relay_index, uint8_t on, uint32_t *took_ms)
+{
+  uint32_t start = HAL_GetTick();
+  uint32_t match_since = 0U;
+  uint8_t matching = 0U;
+  uint32_t now = start;
+
+  do {
+    now = HAL_GetTick();
+    if (relay_feedback_read(relay_index) == on) {
+      if (!matching) { matching = 1U; match_since = now; }
+      if ((now - match_since) >= RELAY_FEEDBACK_STABLE_MS) {
+        *took_ms = match_since - start;
+        return 1U;
+      }
+    } else {
+      matching = 0U;
+    }
+    HAL_Delay(1U);
+  } while ((now - start) < RELAY_FEEDBACK_TIMEOUT_MS);
+
+  *took_ms = now - start;
+  return 0U;
+}
+#endif
 
 void app_relay_set(uint8_t relay_no, uint8_t on)
 {
@@ -251,6 +282,8 @@ static void DI_GPIO_Init_User(void)
   GPIO_InitStruct.Pull = BOARD_DI_GPIO_PULL;
 
   for (uint8_t i = 0; i < DI_COUNT; i++) {
+    /* P2 is wired onto this pin and the pulse counter has already set it up: leave it alone. */
+    if (g_dis[i].port == APP_PULSE2_GPIO_PORT && g_dis[i].pin == APP_PULSE2_GPIO_PIN) continue;
     board_gpio_enable_clock(g_dis[i].port);
     GPIO_InitStruct.Pin = g_dis[i].pin;
     HAL_GPIO_Init(g_dis[i].port, &GPIO_InitStruct);
@@ -307,6 +340,11 @@ int8_t app_di_index_from_gpio_pin(uint16_t gpio_pin)
     if (g_dis[i].pin == gpio_pin) return (int8_t)i;
   }
   return -1;
+}
+
+uint16_t app_di_gpio_pin_from_index(uint8_t index)
+{
+  return (index < DI_COUNT) ? g_dis[index].pin : 0U;
 }
 
 /* ---------- ADC ---------- */
@@ -784,7 +822,7 @@ uint8_t app_relay_command(const char *port_key, uint8_t on, const char **reason)
         s_relay_changed_once[idx] = 1U;
     }
     if (!app_relay_set_by_key(port_key, on)) {
-        if (reason) *reason = "relay_action_failed";
+        if (reason) *reason = "feedback_mismatch";   /* the port is valid, so only the contact check can fail */
         return 0U;
     }
     return 1U;
@@ -822,18 +860,30 @@ uint8_t app_relay_set_by_key(const char *port_key, uint8_t on)
 
 #if BOARD_RELAY_FEEDBACK_COUNT > 0U
     if ((uint8_t)idx < BOARD_RELAY_FEEDBACK_COUNT) {
-        /* The contact needs a few ms to move; reading in the same
-         * millisecond as the coil drive always showed the old state. */
-        HAL_Delay(RELAY_FEEDBACK_SETTLE_MS);
-        print("[RELAY_FB] %s requested=%s feedback=%s after %u ms (ack independent)\r\n",
+        uint32_t took = 0U;
+        uint8_t ok = relay_feedback_confirm((uint8_t)idx, on ? 1U : 0U, &took);
+        print("[RELAY_FB] %s requested=%s feedback=%s %s in %lu ms\r\n",
               port_key,
               on ? "ON" : "OFF",
               relay_feedback_read((uint8_t)idx) ? "ON" : "OFF",
-              (unsigned)RELAY_FEEDBACK_SETTLE_MS);
+              ok ? "confirmed" : "MISMATCH",
+              (unsigned long)took);
+        return ok;   /* the output stays as commanded either way */
     }
 #endif
 
     return 1U;
+}
+
+/* What the relay is really doing: the feedback contact where the board has one, else the output. */
+uint8_t app_relay_state_by_key(const char *port_key)
+{
+    int8_t idx = relay_index_from_key(port_key);
+    if (idx < 0 || idx >= RELAY_COUNT) return 0U;
+#if BOARD_RELAY_FEEDBACK_COUNT > 0U
+    if ((uint8_t)idx < BOARD_RELAY_FEEDBACK_COUNT) return relay_feedback_read((uint8_t)idx);
+#endif
+    return app_relay_get_by_key(port_key);
 }
 
 uint8_t app_relay_feedback_get_by_key(const char *port_key)

@@ -1,3 +1,4 @@
+#include "board_profile.h"
 #include "modbus_config_json.h"
 #include "cJSON.h"
 #include "app_rule_eval.h"
@@ -348,6 +349,13 @@ static void parse_digital_cfg(cJSON *digital, powerlytics_point_cfg_t *point)
     point->debounce_ms = (uint32_t)debounce->valuedouble;
   }
 
+  /* Optional glitch filter in microseconds (counters, 0.01 to 65, fractions allowed). When present it replaces
+   * debounceMs. P1 applies it in the hardware timer, rounded up to the nearest step the timer has. */
+  cJSON *filter_us = cJSON_GetObjectItemCaseSensitive(digital, "filterUs");
+  if (is_counter && cJSON_IsNumber(filter_us) && filter_us->valuedouble >= 0.01 && filter_us->valuedouble <= 65.0) {
+    point->filter_ns = (uint16_t)(filter_us->valuedouble * 1000.0 + 0.5);
+  }
+
   cJSON *width = cJSON_GetObjectItemCaseSensitive(digital, "counterWidth");
   if (cJSON_IsNumber(width)) {
     int w = (int)width->valuedouble;
@@ -386,6 +394,17 @@ static void parse_point_common(cJSON *p, powerlytics_point_cfg_t *point)
   if (cJSON_IsNumber(num)) point->offset = (float)num->valuedouble;
 
   parse_digital_cfg(cJSON_GetObjectItemCaseSensitive(p, "digital"), point);
+
+  /* Current input: `analog.currentRange` makes the unit report milliamps instead of millivolts. An unknown range
+   * is kept as an invalid value, so the configuration is refused rather than read as volts. */
+  cJSON *analog = cJSON_GetObjectItemCaseSensitive(p, "analog");
+  cJSON *range = cJSON_IsObject(analog) ? cJSON_GetObjectItemCaseSensitive(analog, "currentRange") : NULL;
+  if (point->kind == POWERLYTICS_POINT_ANALOG && range) {
+    const char *r = cJSON_IsString(range) ? range->valuestring : "";
+    point->current_range = str_eq_ci(r, "4_20") ? POWERLYTICS_CURRENT_4_20 :
+                           str_eq_ci(r, "0_20") ? POWERLYTICS_CURRENT_0_20 :
+                           str_eq_ci(r, "0_24") ? POWERLYTICS_CURRENT_0_24 : 0xFFFFU;
+  }
   parse_rules(cJSON_GetObjectItemCaseSensitive(p, "rules"), point->rules, &point->rule_count);
 }
 
@@ -748,6 +767,17 @@ static bool modbus_cfg_parse_root(cJSON *root, modbus_cfg_t *cfg)
 
   cJSON *points = cJSON_GetObjectItemCaseSensitive(cfg_json, "points");
   parse_points_array(points, cfg);
+
+  /* Only AI_1 to AI_n on this board have the resistor that turns a current into a voltage. */
+  for (uint8_t i = 0U; i < cfg->point_count && i < POWERLYTICS_MAX_POINTS; i++) {
+    const powerlytics_point_cfg_t *pt = &cfg->points[i];
+    if (pt->kind != POWERLYTICS_POINT_ANALOG || pt->current_range == POWERLYTICS_CURRENT_NONE || !pt->enabled) continue;
+    int n = (strncmp(pt->key, "AI_", 3) == 0) ? atoi(pt->key + 3) : 0;
+    if (pt->current_range > POWERLYTICS_CURRENT_0_24 || n < 1 || n > (int)BOARD_AI_CURRENT_CHANNELS) {
+      s_parse_error = "invalid_analog_signal";
+      return false;
+    }
+  }
 
   /* A rule that cannot behave sensibly (band with low >= high, hysteresis
    * wider than the band, negative hysteresis) is refused with its reason

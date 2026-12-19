@@ -41,6 +41,7 @@ void app_powerlytics_engine_di_edge_isr(uint16_t gpio_pin);
 
 const char *app_powerlytics_engine_build_telemetry(void);
 uint8_t app_powerlytics_engine_pop_event(char *payload, size_t payload_size);
+void app_powerlytics_engine_unpop_event(void);
 
 const char *app_powerlytics_engine_get_device_id(void);
 const char *app_powerlytics_engine_get_config_id(void);

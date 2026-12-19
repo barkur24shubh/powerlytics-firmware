@@ -688,6 +688,7 @@ int main(void)
 #endif
 
   /* USER CODE BEGIN 2 */
+  app_pulse_init();   /* first: pulses must be counted while the rest of the unit boots */
   app_cjson_use_freertos_heap();
   /* Allow the host to enumerate before the first boot messages are emitted. */
   HAL_Delay(500U);
@@ -755,7 +756,6 @@ int main(void)
   app_watchdog_force_refresh();
 
   app_board_io_init(&hadc1);
-  app_pulse_init();
 
   app_boot_stage_enter(RTC_BOOT_STAGE_FLASH_INIT);
   app_gateway_flash_setup(&s_flash,

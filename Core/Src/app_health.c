@@ -172,6 +172,52 @@ uint8_t app_health_get_signal_snapshot(app_signal_snapshot_t *out)
     return 1U;
 }
 
+volatile int32_t g_chip_temp_c;   /* last value sent, readable over SWD */
+
+/* The processor's own die temperature (ADC1 channel 16), with ST's factory calibration and the
+ * internal reference to cancel supply error. Returns 0 when it cannot be read. It is warmer than
+ * the air around the board. ADC1 is free on boards whose analog inputs are on the second MCU. */
+static uint8_t chip_temperature_read(int32_t *deg_c)
+{
+#if BOARD_AI_SOURCE_SECONDARY_MCU
+    const uint16_t vref_cal = *(const volatile uint16_t *)0x1FFF7A2AU;  /* at 3.3 V */
+    const uint16_t t30_cal  = *(const volatile uint16_t *)0x1FFF7A2CU;
+    const uint16_t t110_cal = *(const volatile uint16_t *)0x1FFF7A2EU;
+    uint32_t sum[2] = {0U, 0U};
+
+    if (t110_cal <= t30_cal) return 0U;
+
+    __HAL_RCC_ADC1_CLK_ENABLE();
+    ADC->CCR |= ADC_CCR_TSVREFE;
+    ADC1->SMPR1 |= ADC_SMPR1_SMP16 | ADC_SMPR1_SMP17;   /* 480 cycles: both need at least 10 us */
+    ADC1->SQR1 = 0U;
+    ADC1->CR2 = ADC_CR2_ADON;
+    HAL_Delay(2U);                                      /* converter and sensor start-up */
+
+    for (uint8_t i = 0U; i < 8U; i++) {
+        for (uint8_t ch = 0U; ch < 2U; ch++) {
+            ADC1->SQR3 = 16U + ch;                      /* 16 temperature, 17 internal reference */
+            ADC1->SR = 0U;
+            ADC1->CR2 |= ADC_CR2_SWSTART;
+            uint32_t start = HAL_GetTick();
+            while ((ADC1->SR & ADC_SR_EOC) == 0U) {
+                if ((HAL_GetTick() - start) > 5U) { ADC1->CR2 = 0U; return 0U; }
+            }
+            sum[ch] += ADC1->DR;
+        }
+    }
+    ADC1->CR2 = 0U;
+
+    if (sum[1] == 0U) return 0U;
+    int32_t raw = (int32_t)(((uint64_t)sum[0] * vref_cal) / sum[1]);   /* as if the supply were 3.3 V */
+    *deg_c = 30 + ((raw - (int32_t)t30_cal) * 80) / ((int32_t)t110_cal - (int32_t)t30_cal);
+    return 1U;
+#else
+    (void)deg_c;
+    return 0U;
+#endif
+}
+
 uint8_t app_health_publish_now(void)
 {
     char json[HEALTH_JSON_LEN];
@@ -197,11 +243,19 @@ uint8_t app_health_publish_now(void)
                                                        &power_sense_mv,
                                                        &supply_mv);
 
+    char chip_temp[24] = "";
+    int32_t deg_c = 0;
+    if (chip_temperature_read(&deg_c)) {
+        g_chip_temp_c = deg_c;
+        snprintf(chip_temp, sizeof(chip_temp), "\"chipTempC\":%ld,", (long)deg_c);
+    }
+
     snprintf(json, sizeof(json),
              "{"
              "\"type\":\"health\","
              "\"kind\":\"full\","
              "\"uptimeMs\":%lu,"
+             "%s"
              "\"imei\":\"%s\","
              "\"bootId\":\"%s\",\"bootCount\":%lu,\"resetReason\":\"%s\","
              "\"fw\":{\"version\":\"%s\",\"build\":\"%s\",\"model\":\"%s\"},"
@@ -247,6 +301,7 @@ uint8_t app_health_publish_now(void)
              "\"rtcValid\":%s"
              "}",
              (unsigned long)now,
+             chip_temp,
              imei,
              s_boot_id,
              (unsigned long)s_boot_count,

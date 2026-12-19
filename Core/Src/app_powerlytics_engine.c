@@ -23,7 +23,10 @@
 
 #define ENGINE_JSON_MAX        8192U
 #define ENGINE_EVENT_MAX       512U
-#define ENGINE_EVENT_QUEUE     (POWERLYTICS_DEFAULT_EVENT_CAP + 1U)
+/* Events waiting to be published. Each takes one publish (seconds on the modem), so a burst of edges from several inputs
+ * outlasts a queue of 8 (bench test 2026-12-17: 80 edges in 16 s lost most of them and delivered the rest up to 60 s late). */
+#define ENGINE_EVENT_SLOTS     12U
+#define ENGINE_EVENT_QUEUE     (ENGINE_EVENT_SLOTS + 1U)
 #define ENGINE_MB_REG_MAX      125U
 #define ENGINE_SEQ_W25Q_ADDR   0x050000UL
 #define ENGINE_SEQ_MAGIC       0x50515331UL /* PQS1 */
@@ -901,6 +904,19 @@ static void evaluate_analog_rules(const char *source,
   }
 }
 
+/* Loop current in mA from the voltage across the burden resistor. A reading just past an end of the range is shown
+ * as that end (3.8 mA on a 4-20 loop is 4 mA); anything further out is sent as measured, so a broken wire or a
+ * fault stays visible. */
+static float current_input_ma(uint32_t mv, uint16_t range)
+{
+  float ma = (float)mv / BOARD_AI_SHUNT_OHMS;
+  float low = (range == POWERLYTICS_CURRENT_4_20) ? 4.0f : 0.0f;
+  float high = (range == POWERLYTICS_CURRENT_0_24) ? 24.0f : 20.0f;
+  if (ma < low && ma >= low - 0.2f) return low;
+  if (ma > high && ma <= high + 0.5f) return high;
+  return ma;
+}
+
 static void sample_ai_values(const uint32_t mv[10])
 {
   if (!mv) return;
@@ -910,7 +926,9 @@ static void sample_ai_values(const uint32_t mv[10])
     const powerlytics_point_cfg_t *p = point_or_default("AI_", i, POWERLYTICS_POINT_ANALOG, &tmp);
     if (!p || p->kind != POWERLYTICS_POINT_ANALOG) continue;
 
-    float calibrated = app_powerlytics_calibrate_u32(mv[i], p->scale, p->offset);
+    float calibrated = (p->current_range != POWERLYTICS_CURRENT_NONE && i < BOARD_AI_CURRENT_CHANNELS)
+                         ? current_input_ma(mv[i], p->current_range) * p->scale + p->offset
+                         : app_powerlytics_calibrate_u32(mv[i], p->scale, p->offset);
     uint32_t primask = critical_enter();
     s_ai[i].present = 1U;
     analog_sample(&s_ai[i], calibrated);
@@ -1518,6 +1536,8 @@ void app_powerlytics_engine_apply_config(const modbus_cfg_t *cfg)
   visit_analog_rules(&s_cfg, restore_active, &active);
   alarm_state_save();
 
+  /* The input mode decides what a pin level means, so it must be set before the inputs are read for the first state. */
+  app_pulse_set_input_mode(MODBUS_CFG_INPUT_DRY(&s_cfg) ? APP_INPUT_MODE_DRY : APP_INPUT_MODE_WET);
   uint8_t d[8] = {0};
   app_di_read_all(d);
   uint32_t now = HAL_GetTick();
@@ -1531,11 +1551,10 @@ void app_powerlytics_engine_apply_config(const modbus_cfg_t *cfg)
     s_di[i].last_edge_ms = now;
   }
 
-  /* Pulse counters P1/P2 are DI_7/DI_8; the input mode is one setting for all inputs. */
-  app_pulse_set_input_mode(MODBUS_CFG_INPUT_DRY(&s_cfg) ? APP_INPUT_MODE_DRY : APP_INPUT_MODE_WET);
+  /* Pulse counters P1/P2 are DI_7/DI_8; the input mode is one setting for all inputs (set above). */
   for (uint8_t ch = 0U; ch < APP_PULSE_CHANNELS; ch++) {
     const powerlytics_point_cfg_t *pp = find_channel_point_any("DI_", 6 + ch);
-    if (pp && pp->enabled && pp->kind == POWERLYTICS_POINT_COUNTER) app_pulse_configure(ch, pp->debounce_ms, pp->edge);
+    if (pp && pp->enabled && pp->kind == POWERLYTICS_POINT_COUNTER) app_pulse_configure(ch, pp->debounce_ms, pp->filter_ns, pp->edge);
   }
 
   print("[ENGINE] config applied points=%u slaves=%u telemetry=%lu ms sample=%lu ms\r\n",
@@ -1669,6 +1688,39 @@ void app_powerlytics_engine_di_edge_isr(uint16_t gpio_pin)
   s_di_irq_pending_mask |= gpio_pin;
 }
 
+/*
+ * The reported state of an input only changes when an edge was handled, so an edge that was missed (inputs already
+ * closed or open while the unit was powering up, or one lost in a race) left a wrong state for good. Every
+ * DI_RESYNC_MS each input that has no edge waiting is compared with its live level; a difference seen twice in a
+ * row, at least the debounce time apart, is handled like an edge (it raises the same events).
+ */
+#define DI_RESYNC_MS 100UL
+static uint32_t s_di_resync_next_ms;
+static uint32_t s_di_mismatch_since_ms[ENGINE_MAX_DI_CHANNELS];
+static uint8_t  s_di_mismatch[ENGINE_MAX_DI_CHANNELS];
+
+static void di_resync(uint32_t now)
+{
+  if ((int32_t)(now - s_di_resync_next_ms) < 0) return;
+  s_di_resync_next_ms = now + DI_RESYNC_MS;
+
+  uint8_t d[8] = {0};
+  app_di_read_all(d);
+  for (uint8_t i = 0U; i < ENGINE_DI_CHANNELS; i++) {
+    uint16_t pin = app_di_gpio_pin_from_index(i);
+    powerlytics_point_cfg_t tmp;
+    const powerlytics_point_cfg_t *p = point_or_default("DI_", i, POWERLYTICS_POINT_DIGITAL, &tmp);
+    if (pin == 0U || !p || p->kind != POWERLYTICS_POINT_DIGITAL || !s_di[i].seeded) { s_di_mismatch[i] = 0U; continue; }
+    if ((s_di_irq_pending_mask & pin) != 0U) { s_di_mismatch[i] = 0U; continue; }   /* an edge is on its way */
+    uint8_t current = p->active_high ? d[i] : !d[i];
+    if (current == s_di[i].last) { s_di_mismatch[i] = 0U; continue; }
+    if (!s_di_mismatch[i]) { s_di_mismatch[i] = 1U; s_di_mismatch_since_ms[i] = now; continue; }
+    if ((uint32_t)(now - s_di_mismatch_since_ms[i]) < p->debounce_ms) continue;
+    s_di_mismatch[i] = 0U;
+    process_di_edge(pin);
+  }
+}
+
 static void service_pending_di_edges(void)
 {
   uint32_t now = HAL_GetTick();
@@ -1694,12 +1746,14 @@ static void service_pending_di_edges(void)
 
     if (!ready) continue;
 
-    process_di_edge(gpio_pin);
-
-    /* Discard bounce accumulated while masked, then accept the next edge. */
+    /* Discard the bounce accumulated while masked and accept the next edge BEFORE the level is read: an edge that
+     * arrives after the read is then kept as pending and handled next time, instead of being wiped by the clear. */
     EXTI->PR = gpio_pin;
     EXTI->IMR |= gpio_pin;
+    process_di_edge(gpio_pin);
   }
+
+  di_resync(now);
 }
 
 static void append_analog_reading(char *json, int max, int *idx, const analog_runtime_t *a)
@@ -1806,7 +1860,7 @@ const char *app_powerlytics_engine_build_telemetry(void)
     if (p->kind != POWERLYTICS_POINT_RELAY) continue;
     if (!first) jb_append(s_telemetry_json, ENGINE_JSON_MAX, &idx, ",");
     first = 0U;
-    uint8_t relay_on = app_relay_get_by_key(p->key) ? 1U : 0U;
+    uint8_t relay_on = app_relay_state_by_key(p->key) ? 1U : 0U;
     if (i < 8U) {
       s_reported_relays = (uint8_t)((s_reported_relays & ~(1U << i)) | (relay_on << i));
       s_reported_relays_valid = 1U;
@@ -1899,6 +1953,20 @@ uint8_t app_powerlytics_engine_pop_event(char *payload, size_t payload_size)
   s_event_r = (uint8_t)((s_event_r + 1U) % ENGINE_EVENT_QUEUE);
   critical_exit(primask);
   return 1U;
+}
+
+/* Puts back the event popped last when it could not be published, so a dropped connection does not lose it. Only if its
+ * slot was not reused in the meantime (the queue was full again): then it is counted as dropped, like any other overflow. */
+void app_powerlytics_engine_unpop_event(void)
+{
+  uint32_t primask = critical_enter();
+  uint8_t previous = (uint8_t)((s_event_r + ENGINE_EVENT_QUEUE - 1U) % ENGINE_EVENT_QUEUE);
+  if (previous != s_event_w) {
+    s_event_r = previous;
+  } else {
+    s_events_dropped++;
+  }
+  critical_exit(primask);
 }
 
 const char *app_powerlytics_engine_get_device_id(void)

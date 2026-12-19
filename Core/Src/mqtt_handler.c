@@ -1830,6 +1830,31 @@ static uint8_t        s_act_ack_count;
 static char    s_act_recent_ids[ACT_RECENT_IDS][ACT_ID_MAX];
 static uint8_t s_act_recent_next;
 
+static uint8_t act_recent_contains(const char *id);
+static void act_recent_remember(const char *id);
+
+/* Commands that ran but whose relay contact did not follow: a redelivery must answer FAILED again, not run again. */
+static char    s_act_mismatch_ids[4][ACT_ID_MAX];
+static uint8_t s_act_mismatch_next;
+
+static uint8_t act_recent_mismatch(const char *id)
+{
+    if (!id || !id[0]) return 0U;
+    for (uint8_t i = 0U; i < 4U; i++) {
+        if (strncmp(s_act_mismatch_ids[i], id, ACT_ID_MAX - 1U) == 0) return 1U;
+    }
+    return 0U;
+}
+
+static void act_remember_mismatch(const char *id)
+{
+    if (!id || !id[0] || strcmp(id, "unknown") == 0) return;
+    act_recent_remember(id);
+    strncpy(s_act_mismatch_ids[s_act_mismatch_next], id, ACT_ID_MAX - 1U);
+    s_act_mismatch_ids[s_act_mismatch_next][ACT_ID_MAX - 1U] = '\0';
+    s_act_mismatch_next = (uint8_t)((s_act_mismatch_next + 1U) % 4U);
+}
+
 static uint8_t act_recent_contains(const char *id)
 {
     if (!id || !id[0] || strcmp(id, "unknown") == 0) return 0U;
@@ -2033,7 +2058,8 @@ static uint8_t handle_actuation_cjson(cJSON *root)
      * not reported as EXPIRED. */
     if (act_recent_contains(id_str)) {
         print("[ACT] duplicate actuationId=%s ignored, re-acking\r\n", id_str);
-        publish_actuation_ack(id_str, "ACKED", NULL);
+        if (act_recent_mismatch(id_str)) publish_actuation_ack(id_str, "FAILED", "feedback_mismatch");
+        else publish_actuation_ack(id_str, "ACKED", NULL);
         return 1U;
     }
 
@@ -2107,6 +2133,7 @@ static uint8_t handle_actuation_cjson(cJSON *root)
     }
     else
     {
+        if (strcmp(fail_reason, "feedback_mismatch") == 0) act_remember_mismatch(id_str);
         publish_actuation_ack(id_str, "FAILED", fail_reason);
     }
 

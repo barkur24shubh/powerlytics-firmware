@@ -92,13 +92,13 @@ static uint8_t relay_change_needs_report(void)
     char key[8];
     for (uint8_t i = 0U; i < app_relay_count() && i < 8U; i++) {
         snprintf(key, sizeof(key), "RO_%u", (unsigned)(i + 1U));
-        if (app_relay_get_by_key(key)) now_mask |= (uint8_t)(1U << i);
+        if (app_relay_state_by_key(key)) now_mask |= (uint8_t)(1U << i);
     }
     if (now_mask == reported) return 0U;
     uint32_t now = HAL_GetTick();
     uint32_t last_cmd = app_relay_last_command_tick();
     if (last_cmd && (now - last_cmd) < 3000U) return 0U;
-    if (s_last_relay_change_report && (now - s_last_relay_change_report) < 2000U) return 0U;
+    if (s_last_relay_change_report && (now - s_last_relay_change_report) < 30000U) return 0U;
     s_last_relay_change_report = now | 1U;
     print("[RELAY] output changed without a command (0x%02X -> 0x%02X), reporting now\r\n",
           (unsigned)reported, (unsigned)now_mask);
@@ -343,6 +343,7 @@ static telemetry_result_t publish_telemetry_once(void)
 static uint8_t publish_event_once(void)
 {
     static char event_payload[1024];
+    static uint8_t failed_tries; /* in a row, for the event at the head of the queue */
 
     if (!device_can_publish_cloud())
     {
@@ -359,6 +360,7 @@ static uint8_t publish_event_once(void)
 
     if (ok)
     {
+        failed_tries = 0U;
         print("[EVENT] published len=%lu\r\n", (unsigned long)strlen(event_payload));
         app_debug_led_event(DEBUG_LED_EVENT_UPLINK);
     }
@@ -366,6 +368,16 @@ static uint8_t publish_event_once(void)
     {
         print("[EVENT][ERR] publish failed stage=%s\r\n", connectivity_last_publish_stage());
         app_debug_led_event(DEBUG_LED_EVENT_ERROR_ON);
+        /* Keep the event for the next try instead of losing it, but give up on one that keeps failing (3 tries) so a
+         * message the broker refuses cannot block the ones behind it. */
+        if (++failed_tries < 3U)
+        {
+            app_modbus_payload_unpop_event();
+        }
+        else
+        {
+            failed_tries = 0U;
+        }
     }
 
     return ok;

@@ -24,6 +24,9 @@
 #define BOARD_AI_COUNT           10U
 #define BOARD_COUNTER_COUNT      2U
 #define BOARD_AI_SOURCE_SECONDARY_MCU 1U
+/* AI_1 and AI_2 are current inputs: a 120 ohm burden resistor to the analog ground. */
+#define BOARD_AI_CURRENT_CHANNELS 2U
+#define BOARD_AI_SHUNT_OHMS       120.0f
 
 /* PA12/ADC_IN12 on the secondary MCU; 33k high-side and 2.4k low-side. */
 #define BOARD_POWER_MONITOR_DIVIDER_NUMERATOR   59U

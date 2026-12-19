@@ -16,6 +16,7 @@ void app_modbus_payload_flush_events(void);
 void app_modbus_payload_di_edge_isr(uint16_t gpio_pin);
 const char* app_build_payload_json_once(void);
 uint8_t app_modbus_payload_pop_event(char *payload, size_t payload_size);
+void app_modbus_payload_unpop_event(void);
 
 const char* app_modbus_payload_get_device_id(void);
 const char* app_modbus_payload_get_config_id(void);

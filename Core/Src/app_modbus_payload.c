@@ -44,6 +44,11 @@ uint8_t app_modbus_payload_pop_event(char *payload, size_t payload_size)
   return app_powerlytics_engine_pop_event(payload, payload_size);
 }
 
+void app_modbus_payload_unpop_event(void)
+{
+  app_powerlytics_engine_unpop_event();
+}
+
 const char *app_modbus_payload_get_device_id(void)
 {
   return app_powerlytics_engine_get_device_id();

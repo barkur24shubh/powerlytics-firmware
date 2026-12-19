@@ -253,6 +253,11 @@ typedef struct {
 /* Configurations stored in flash by earlier firmware must keep loading: the rule struct may not grow. */
 _Static_assert(sizeof(powerlytics_rule_cfg_t) == 80u, "powerlytics_rule_cfg_t changed size: stored configs would be refused on load");
 
+#define POWERLYTICS_CURRENT_NONE  0U
+#define POWERLYTICS_CURRENT_4_20  1U
+#define POWERLYTICS_CURRENT_0_20  2U
+#define POWERLYTICS_CURRENT_0_24  3U
+
 typedef struct {
   char     key[16];
   char     name[POWERLYTICS_NAME_LEN];
@@ -262,7 +267,10 @@ typedef struct {
   uint8_t  active_high;
   uint8_t  counter_width;
   uint8_t  rule_count;
-  uint16_t reserved;
+  union {                     /* shares one slot so stored configurations keep loading */
+    uint16_t filter_ns;       /* counters: hardware glitch filter in nanoseconds; 0 = use debounce_ms */
+    uint16_t current_range;   /* analog current inputs: POWERLYTICS_CURRENT_*, 0 = not a current input */
+  };
   uint32_t debounce_ms;
   uint32_t rollover_at;
   float    scale;
