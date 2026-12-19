@@ -7,7 +7,7 @@
 #   products/<p>/**              -> every target of product <p> (its variants, version), and every target
 #                                   built on <p>'s hardware (they include its board profiles)
 #   platform/ profiles/ vendor/ cmake/ CMakeLists.txt CMakePresets.json
-#   scripts/ (build tooling)     -> every target
+#   scripts/ (build tooling), .github/workflows/ -> every target
 #   anything else (docs, tests/host, artifacts) -> no firmware target
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,7 +38,7 @@ changed="$(git -C "${ROOT_DIR}" diff --name-only "${BASE}" "${HEAD}")"
         p="$(cut -d/ -f2 <<<"${path}")"
         with_hardware | awk -v p="${p}" '$1 == p || $3 == p { print $1, $2 }'
         ;;
-      platform/*|profiles/*|vendor/*|cmake/*|CMakeLists.txt|CMakePresets.json|scripts/*)
+      platform/*|profiles/*|vendor/*|cmake/*|CMakeLists.txt|CMakePresets.json|scripts/*|.github/workflows/*)
         all_targets
         ;;
     esac

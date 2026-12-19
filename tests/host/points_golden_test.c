@@ -142,7 +142,9 @@ static void scenario(const char *name)
          app_profile_relay_command_allowed("RO_2", 1U), app_profile_relay_command_allowed("RO_2", 0U),
          app_profile_relay_command_allowed("RO_9", 1U));
   uint8_t mask = 0;
-  printf("  reported relays valid=%u mask=0x%02x events_dropped=%lu\n", app_profile_reported_relays(&mask), mask,
+  /* Called before the printf: the order arguments are evaluated in is up to the compiler. */
+  const uint8_t relays_valid = app_profile_reported_relays(&mask);
+  printf("  reported relays valid=%u mask=0x%02x events_dropped=%lu\n", relays_valid, mask,
          (unsigned long)app_profile_events_dropped());
 
   const struct { const char *id; double v; } writes[] = {
