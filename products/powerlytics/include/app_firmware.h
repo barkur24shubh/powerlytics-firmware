@@ -7,8 +7,8 @@
  * Device/firmware identity used by telemetry, health, logs and OTA targeting.
  * Update these values intentionally for each production release.
  */
-#define APP_FIRMWARE_VERSION       "1.0.29"
-#define APP_FIRMWARE_BUILD         "2026-12-17-event-queue"
+#define APP_FIRMWARE_VERSION       "1.0.30"
+#define APP_FIRMWARE_BUILD         "2026-12-19-monorepo"
 /* The OTA target (variant.cmake FW_TARGET): reported as device_model and checked against OTA commands,
  * the same string the bootloader verifies signatures with. */
 #ifdef APP_FW_TARGET
