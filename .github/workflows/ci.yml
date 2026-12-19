@@ -61,8 +61,8 @@ jobs:
         target: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install ARM toolchain
-        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi
+      - name: Install the pinned Arm toolchain (GCC 13.3, as the units in the field)
+        run: scripts/install_arm_toolchain.sh
       # No network secrets in CI builds: the image uses placeholder MQTT settings and is never released.
       - name: Build twice and check the image is reproducible
         shell: bash

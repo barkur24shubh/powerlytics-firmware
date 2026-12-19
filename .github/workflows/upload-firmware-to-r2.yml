@@ -87,14 +87,9 @@ jobs:
           echo "DeviceModel $(jq -r '.name' "${response}") (${model_id}) has firmware target ${FW_TARGET}"
           echo "DEVICE_MODEL_ID=${model_id}" >> "${GITHUB_ENV}"
 
-      - name: Install ARM firmware toolchain
+      - name: Install the pinned Arm toolchain (GCC 13.3, as the units in the field)
         shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v arm-none-eabi-gcc >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi
-          fi
+        run: scripts/install_arm_toolchain.sh
 
       - name: Verify the device/backend Ed25519 message contract
         shell: bash
@@ -176,8 +171,6 @@ jobs:
       - name: Build selected board from this commit
         shell: bash
         env:
-          TOOLBIN: /usr/bin
-          OBJCOPY: /usr/bin/arm-none-eabi-objcopy
           OTA_SIGNING_PUBLIC_KEY_HEX: ${{ steps.signing.outputs.public_key_hex }}
         run: ./scripts/build.sh "${PRODUCT}" "${VARIANT}"
 
