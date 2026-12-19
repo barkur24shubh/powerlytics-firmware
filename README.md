@@ -1,13 +1,48 @@
-# Powerlytics Embedded Firmware
+# Banana Pin Device Firmware
 
-Production STM32F407 IoT gateway firmware.
+Firmware for Banana Pin's devices, one build target per product variant. Today it
+holds one product, Powerlytics (STM32F407 gateway on the B1 hardware); other
+products are added as folders under `products/`.
 
-## Project
+## Layout
 
-- MCU: STM32F407VETx
-- IDE: STM32CubeIDE
-- Main project file: `BALCKPILL_BASED_GENERIC_GATEWAY.ioc`
-- Firmware artifacts: `artifacts/`
+| Folder | What is in it | Who uses it |
+|---|---|---|
+| `vendor/` | Third-party code, unchanged: ST Cube SDKs (F4 HAL/CMSIS/FreeRTOS/USB, C0 HAL), FatFs, cJSON, monocypher | Every product |
+| `platform/` | Shared device firmware: core (identity, logs, health, clock, watchdog), comms (modem, MQTT, connectivity), OTA and the bootloader, I/O, Modbus, rules, runtime | Every product |
+| `profiles/points/` | The generic point contract: point config, sampling, events, telemetry (the cloud's `buildWireConfig`) | Powerlytics today; SkyMetric and VidhyutMetrics next |
+| `products/<product>/` | Everything that belongs to one product: `include/app_firmware.h` (identity, version), `hardware/` (CubeMX project, start-up, linker script, secondary MCU), `variants/<variant>/` (`variant.cmake`, `board_profile.h`), `release-notes/` | That product only |
+| `tests/host/` | Tests that run on a PC | CI |
+| `scripts/` | Build, flash, packaging, layer check | Developers, CI |
+
+Products: Powerlytics, SkyMetric and VidhyutMetrics (all on the B1 PCB and the points profile) and a Pump It Up skeleton. Each has its own version and OTA target; a release is a tag `<product>/<variant>/v<version>`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layers, interfaces, targets and release flow.
+
+## Build
+
+Needs CMake (3.22+) and the GNU Arm toolchain: the one bundled with STM32CubeIDE is found
+automatically on macOS, or set `TOOLBIN` to the folder holding `arm-none-eabi-gcc`.
+
+```sh
+scripts/build.sh powerlytics b1-v4-c       # app + bootloader into build/powerlytics-b1-v4-c, packaged into artifacts/
+scripts/build.sh skymetric b1-v4-c         # SkyMetric on the same PCB (also: vidhyut-metrics b1-v4-c)
+scripts/targets.sh                          # every product variant
+cmake --preset powerlytics-b1-v4-c && cmake --build --preset powerlytics-b1-v4-c   # the same, from an IDE
+```
+
+`scripts/build_board.sh b1-v4-c` still works and builds the Powerlytics variant.
+Set `SOURCE_DATE_EPOCH` for a reproducible image (the firmware embeds its build date).
+
+## Tests
+
+```sh
+tests/host/run.sh              # rules, port keys, identity, config store (power cuts), SHA-256, OTA signature,
+                               # points profile golden, contract strings, release tags, unique targets
+python3 scripts/check_layers.py   # no shared code includes a higher layer
+python3 scripts/check_targets.py  # every OTA target unique, new ones <product>-<board>
+```
+
+CI (`.github/workflows/ci.yml`) runs both on every push and pull request, and builds every target
+the change can affect (`scripts/affected_targets.sh`), twice, checking the image is reproducible.
 
 ## Local Secrets
 
@@ -16,10 +51,10 @@ Production MQTT credentials are not committed to Git.
 To build firmware that can connect to the live broker, copy:
 
 ```sh
-cp Core/Inc/config.example.h Core/Inc/config.local.h
+cp platform/comms/include/config.example.h platform/comms/include/config.local.h
 ```
 
-Then edit `Core/Inc/config.local.h` with the real APN/MQTT values. That file is ignored by Git.
+Then edit `platform/comms/include/config.local.h` with the real APN/MQTT values. That file is ignored by Git.
 
 ## Firmware Artifacts
 
@@ -34,12 +69,12 @@ Before publishing a new OTA version:
 
 ```sh
 ./scripts/set_firmware_version.sh 1.0.0 2026-08-07-stable-ist-iso8601
-./scripts/flash_ota_pair.sh
+./scripts/flash_board.sh b1-v4-c
 ```
 
-`Core/Inc/app_firmware.h` is the embedded firmware identity source. The GitHub
+`products/powerlytics/include/app_firmware.h` is the embedded firmware identity source. The GitHub
 Action validates that the uploaded OTA binary actually contains the workflow
-firmware version before it publishes to GCS, so a stale binary cannot be
+firmware version before it publishes, so a stale binary cannot be
 accidentally labelled as a newer release.
 
 ## OTA Bootloader
@@ -62,7 +97,8 @@ For local development, use the helper so the bootloader and relocated app are
 always built and flashed together:
 
 ```sh
-./scripts/flash_ota_pair.sh
+./scripts/flash_board.sh b1-v4-c              # Powerlytics variant
+./scripts/flash_board.sh powerlytics b1-v4-c  # the same, naming the product
 ```
 
 OTA firmware binaries must be generated from this project after the linker
@@ -98,13 +134,14 @@ Stable `1.0.0` baseline:
 - Built/flashed using local IST build time for easier field debugging on
   India-only deployments.
 
-## Build
+## Debugging
 
-Build from the `Debug` directory using STM32CubeIDE generated makefiles:
-
-```sh
-make all
-```
+The STM32CubeIDE managed project (`.project`, `.cproject`, `Debug/`) was replaced by the CMake
+build, because one IDE project could only build one target. To debug, open the folder in an
+editor that reads CMake presets (for example VS Code with the STM32Cube extension) and load
+`build/<product>-<variant>/BALCKPILL_BASED_GENERIC_GATEWAY.elf` with ST-Link. To change pins or
+clocks, open `products/powerlytics/hardware/b1/BALCKPILL_BASED_GENERIC_GATEWAY.ioc` in
+STM32CubeMX (see that folder's README).
 
 For OTA, prefer attaching signed release binaries to GitHub Releases, or force-add
 a specific sanitized artifact after review.

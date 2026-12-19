@@ -6,6 +6,8 @@ This document records the current B1-V4-C software architecture, the work migrat
 
 ## Current Repository Structure
 
+> Paths below are as audited, before the 2026-12-19 restructure: `Core/` is now split across `platform/`, `profiles/points/` and `products/powerlytics/hardware/b1/Core/`; `Board/` profiles are in `products/powerlytics/variants/<variant>/`; `SecondaryMCU/` is `products/powerlytics/hardware/b1/secondary-mcu/`; `scripts/build_board.sh` calls `scripts/build.sh`. See `docs/ARCHITECTURE.md`.
+
 - `Core/`: shared gateway application, RTOS tasks, cellular/MQTT, configuration, telemetry, rules, Modbus, storage, logging, watchdog, RTC, USB CDC, and board-independent I/O APIs.
 - `Board/Common/`: common board definitions.
 - `Board/powerlytics_b1_beta_c/`: original beta-board profile.

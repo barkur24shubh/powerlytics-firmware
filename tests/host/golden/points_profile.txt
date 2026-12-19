@@ -1,0 +1,230 @@
+== 01_reference.json
+  parse error: parse_to_struct_failed
+== 02_rich.json
+  parse ok
+  cfg bytes=14068 fnv=5c0387da device=6af82bd4d57ed01438393a01 config=cfg-rich-0002 imei=863110085129610 deployment=dep-0002
+  cfg telemetry=2000 sample=50 full=1 cap=8 proto=1 flags=0x0201 header=1 debug=0x81
+  point DI_1 kind=1 en=1 edge=0 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=2 [t=1 en=1 sev=1 latch=0 dur=0 rec=0 hi=0 lo=0 hy=0 ctx=2 act=0x00] [t=2 en=1 sev=0 latch=0 dur=0 rec=0 hi=0 lo=0 hy=0 ctx=0 act=0x00]
+  point DI_3 kind=1 en=1 edge=0 ah=0 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point DI_7 kind=2 en=1 edge=0 ah=1 width=32 union=20000 deb=5 roll=1000000 scale=0.5 off=0 unit=L rules=0
+  point DI_8 kind=2 en=1 edge=1 ah=1 width=32 union=0 deb=10 roll=4294967295 scale=1 off=0 unit= rules=0
+  point AI_1 kind=3 en=1 edge=2 ah=1 width=32 union=1 deb=50 roll=4294967295 scale=2 off=0 unit=m rules=1 [t=3 en=1 sev=2 latch=1 dur=200 rec=200 hi=30 lo=0 hy=1 ctx=0 act=0x31]
+  point AI_3 kind=3 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=0.1 off=-50 unit=C rules=1 [t=5 en=1 sev=1 latch=0 dur=0 rec=0 hi=80 lo=10 hy=2 ctx=0 act=0x00]
+  point RO_1 kind=4 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point RO_2 kind=4 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point MI_1 kind=5 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  slave meter-1 id=3 baud=19200 8/1/1 every=500 timeout=300 retries=1 reads=4 writes=2
+  flash slotA fnv=8a75c049 slotB fnv=4847ddc5
+  load ok same=yes
+  flash after 2nd save slotA fnv=8a75c049 slotB fnv=cb103857
+  identity note_config 6af82bd4d57ed01438393a01
+  input mode 1
+  pulse configure ch=0 debounce=5 filter=20000 edge=0
+  pulse configure ch=1 debounce=10 filter=0 edge=1
+  valid=1 config=cfg-rich-0002 hash= interval=2000 relayflags=0x0201
+  modbus serial 19200 8E1
+  modbus serial 19200 8E1
+  t=1000 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-rich-0002","configHash":"","bootId":"host-boot-0001","seq":1,"ts":"2026-12-19T10:00:01+05:30","values":{"DI_1":{"last":1,"transitions":1,"onDurationMs":350},"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":1,"transitions":0,"onDurationMs":1000},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"DI_7":{"last":7,"count":7,"delta":7},"DI_8":{"last":2,"count":2,"delta":2},"AI_1":{"last":16.667,"min":16.667,"max":16.667,"avg":16.667,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_2":{"last":1100.000,"min":1100.000,"max":1100.000,"avg":1100.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_3":{"last":70.000,"min":70.000,"max":70.000,"avg":70.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_4":{"last":1300.000,"min":1300.000,"max":1300.000,"avg":1300.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_5":{"last":1400.000,"min":1400.000,"max":1400.000,"avg":1400.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_6":{"last":1500.000,"min":1500.000,"max":1500.000,"avg":1500.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_7":{"last":1600.000,"min":1600.000,"max":1600.000,"avg":1600.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_8":{"last":1700.000,"min":1700.000,"max":1700.000,"avg":1700.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_9":{"last":1800.000,"min":1800.000,"max":1800.000,"avg":1800.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"AI_10":{"last":1900.000,"min":1900.000,"max":1900.000,"avg":1900.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},"RO_1":{"last":0},"RO_2":{"last":0},"MI_1":[{"slaveId":"meter-1","registers":[{"readId":"v_l1","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"},{"readId":"kwh","last":255856417,"count":0,"delta":0}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"MI_1-1","eventSeq":1,"telemetrySeq":1,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:00+05:30","source":"MI_1","eventType":"AI_THRESHOLD_LOW","severity":"warning","data":{"slaveId":"meter-1","readId":"v_l1","value":0.000,"previousValue":0.000,"threshold":5.000}}
+  EVENT {"v":1,"type":"event","eventId":"DI_1-2","eventSeq":2,"telemetrySeq":1,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:00+05:30","source":"DI_1","eventType":"DI_RISING_EDGE","severity":"warning","data":{"value":1.000,"previousValue":0.000,"threshold":1.000,"context":{"AI_1":16.667,"DI_3":1.000}}}
+  modbus serial 19200 8E1
+  modbus serial 19200 8E1
+  relay RO_1=1
+  modbus serial 19200 8E1
+  modbus serial 19200 8E1
+  t=3000 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-rich-0002","configHash":"","bootId":"host-boot-0001","seq":2,"ts":"2026-12-19T10:00:03+05:30","values":{"DI_1":{"last":0,"transitions":1,"onDurationMs":1250},"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":0,"transitions":1,"onDurationMs":1250},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"DI_7":{"last":7,"count":7,"delta":0},"DI_8":{"last":2,"count":2,"delta":0},"AI_1":{"last":58.333,"min":16.667,"max":58.333,"avg":52.083,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_2":{"last":3650.000,"min":1100.000,"max":3650.000,"avg":3267.500,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_3":{"last":330.000,"min":70.000,"max":330.000,"avg":291.000,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_4":{"last":3950.000,"min":1300.000,"max":3950.000,"avg":3552.500,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_5":{"last":4100.000,"min":1400.000,"max":4100.000,"avg":3695.000,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_6":{"last":4250.000,"min":1500.000,"max":4250.000,"avg":3837.500,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_7":{"last":4400.000,"min":1600.000,"max":4400.000,"avg":3980.000,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_8":{"last":4550.000,"min":1700.000,"max":4550.000,"avg":4122.500,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_9":{"last":4700.000,"min":1800.000,"max":4700.000,"avg":4265.000,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"AI_10":{"last":4850.000,"min":1900.000,"max":4850.000,"avg":4407.500,"minTs":"2026-12-19T10:00:01+05:30","maxTs":"2026-12-19T10:00:01+05:30"},"RO_1":{"last":1},"RO_2":{"last":0},"MI_1":[{"slaveId":"meter-1","registers":[{"readId":"v_l1","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:02+05:30","maxTs":"2026-12-19T10:00:02+05:30"},{"readId":"kwh","last":256118565,"count":262148,"delta":262148},{"readId":"alarm_bit","last":1,"transitions":0,"onDurationMs":0},{"readId":"coil0","last":1,"transitions":0,"onDurationMs":0}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"AI_3-3","eventSeq":3,"telemetrySeq":2,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:01+05:30","source":"AI_3","eventType":"AI_OUT_OF_RANGE","severity":"warning","data":{"value":330.000,"previousValue":70.000,"threshold":80.000}}
+  EVENT {"v":1,"type":"event","eventId":"AI_1-4","eventSeq":4,"telemetrySeq":2,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:01+05:30","source":"AI_1","eventType":"AI_THRESHOLD_HIGH","severity":"critical","data":{"value":58.333,"previousValue":58.333,"threshold":30.000,"act":"RO_1=1"}}
+  EVENT {"v":1,"type":"event","eventId":"DI_1-5","eventSeq":5,"telemetrySeq":2,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:02+05:30","source":"DI_1","eventType":"DI_FALLING_EDGE","severity":"info","data":{"value":0.000,"previousValue":1.000,"threshold":0.000}}
+  EVENT {"v":1,"type":"event","eventId":"DI_3-6","eventSeq":6,"telemetrySeq":2,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:02+05:30","source":"DI_3","eventType":"DI_FALLING_EDGE","severity":"info","data":{"value":0.000,"previousValue":1.000,"threshold":0.000}}
+  relay allowed RO_1 on=1 off=0 RO_2 on=1 off=1 RO_9=1
+  reported relays valid=1 mask=0x01 events_dropped=0
+  write setpoint 42.5 -> queued 
+  modbus serial 19200 8E1
+  modbus write fc6 slave=3 addr=300 value=425
+  modbus serial 19200 8E1
+  write result act-0 FAILED readback_mismatch 1007.800
+  write setpoint 1000 -> refused out_of_range
+  write setpoint 3.3 -> refused bad_step
+  write pump_coil 1 -> queued 
+  modbus serial 19200 8E1
+  modbus write fc5 slave=3 addr=5 on=1
+  modbus serial 19200 8E1
+  write result act-3 ACKED  1.000
+  write nope 1 -> refused unknown_write_point
+  modbus serial 19200 8E1
+  relay RO_1=0
+  modbus serial 19200 8E1
+  t=5000 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-rich-0002","configHash":"","bootId":"host-boot-0001","seq":3,"ts":"2026-12-19T10:00:05+05:30","values":{"DI_1":{"last":0,"transitions":0,"onDurationMs":0},"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":0,"transitions":0,"onDurationMs":0},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"DI_7":{"last":7,"count":7,"delta":0},"DI_8":{"last":2,"count":2,"delta":0},"AI_1":{"last":16.667,"min":16.667,"max":58.333,"avg":33.333,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_2":{"last":1000.000,"min":1000.000,"max":3650.000,"avg":2060.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_3":{"last":50.000,"min":50.000,"max":330.000,"avg":162.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_4":{"last":1000.000,"min":1000.000,"max":3950.000,"avg":2180.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_5":{"last":1000.000,"min":1000.000,"max":4100.000,"avg":2240.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_6":{"last":1000.000,"min":1000.000,"max":4250.000,"avg":2300.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_7":{"last":1000.000,"min":1000.000,"max":4400.000,"avg":2360.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_8":{"last":1000.000,"min":1000.000,"max":4550.000,"avg":2420.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_9":{"last":1000.000,"min":1000.000,"max":4700.000,"avg":2480.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"AI_10":{"last":1000.000,"min":1000.000,"max":4850.000,"avg":2540.000,"minTs":"2026-12-19T10:00:03+05:30","maxTs":"2026-12-19T10:00:03+05:30"},"RO_1":{"last":0},"RO_2":{"last":0},"MI_1":[{"slaveId":"meter-1","registers":[{"readId":"v_l1","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"kwh","last":256511787,"count":393222,"delta":393222},{"readId":"alarm_bit","last":0,"transitions":1,"onDurationMs":2000},{"readId":"coil0","last":1,"transitions":0,"onDurationMs":0}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"AI_3-7","eventSeq":7,"telemetrySeq":3,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:03+05:30","source":"AI_3","eventType":"AI_RECOVERY","severity":"warning","data":{"value":50.000,"previousValue":330.000,"threshold":80.000}}
+  EVENT {"v":1,"type":"event","eventId":"AI_1-8","eventSeq":8,"telemetrySeq":3,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:04+05:30","source":"AI_1","eventType":"AI_RECOVERY","severity":"critical","data":{"value":16.667,"previousValue":16.667,"threshold":30.000,"act":"RO_1=0"}}
+  modbus serial 19200 8E1
+  last telemetry seq=3 len=2374
+== 03_cloud_shape.json
+  parse ok
+  cfg bytes=14068 fnv=b8daf570 device=6af82bd4d57ed01438393a03 config=cfg-cloud-0003 imei=863110085129611 deployment=dep-0003
+  cfg telemetry=60000 sample=50 full=1 cap=8 proto=1 flags=0x0000 header=0 debug=0x81
+  point AI_1 kind=3 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=0.001 off=2 unit=bar rules=1 [t=3 en=1 sev=2 latch=0 dur=2000 rec=1000 hi=10 lo=8 hy=2 ctx=1 act=0x00]
+  point DI_1 kind=1 en=1 edge=0 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point MI_1 kind=5 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point RO_1 kind=4 en=0 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  slave 1 id=1 baud=9600 8/0/1 every=1000 timeout=2000 retries=3 reads=1 writes=0
+  flash slotA fnv=351fdbf6 slotB fnv=4847ddc5
+  load ok same=yes
+  flash after 2nd save slotA fnv=351fdbf6 slotB fnv=2b7bcb30
+  identity note_config 6af82bd4d57ed01438393a03
+  input mode 0
+  valid=1 config=cfg-cloud-0003 hash= interval=60000 relayflags=0x0000
+  modbus serial 9600 8N1
+  t=6300 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129611","configId":"cfg-cloud-0003","configHash":"","bootId":"host-boot-0001","seq":4,"ts":"2026-12-19T10:00:06+05:30","values":{"DI_1":{"last":1,"transitions":1,"onDurationMs":350},"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":0,"transitions":0,"onDurationMs":0},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"AI_1":{"last":3.000,"min":3.000,"max":3.000,"avg":3.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_2":{"last":1100.000,"min":1100.000,"max":1100.000,"avg":1100.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_3":{"last":1200.000,"min":1200.000,"max":1200.000,"avg":1200.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_4":{"last":1300.000,"min":1300.000,"max":1300.000,"avg":1300.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_5":{"last":1400.000,"min":1400.000,"max":1400.000,"avg":1400.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_6":{"last":1500.000,"min":1500.000,"max":1500.000,"avg":1500.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_7":{"last":1600.000,"min":1600.000,"max":1600.000,"avg":1600.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_8":{"last":1700.000,"min":1700.000,"max":1700.000,"avg":1700.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_9":{"last":1800.000,"min":1800.000,"max":1800.000,"avg":1800.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"AI_10":{"last":1900.000,"min":1900.000,"max":1900.000,"avg":1900.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},"RO_1":{"last":0},"RO_2":{"last":0},"MI_1":[{"slaveId":"1","registers":[{"readId":"329623a9-b2a8-4f62-a12c-5e71c8dec84b","last":271.000,"min":271.000,"max":271.000,"avg":271.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"MI_1-9","eventSeq":9,"telemetrySeq":4,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:05+05:30","source":"MI_1","eventType":"AI_RECOVERY","severity":"warning","data":{"slaveId":"meter-1","readId":"v_l1","value":0.000,"previousValue":0.000,"threshold":5.000,"reason":"rule_changed"}}
+  EVENT {"v":1,"type":"event","eventId":"DI_1-10","eventSeq":10,"telemetrySeq":4,"imei":"863110085129611","configId":"cfg-cloud-0003","ts":"2026-12-19T10:00:05+05:30","source":"DI_1","eventType":"DI_RISING_EDGE","severity":"info","data":{"value":1.000,"previousValue":0.000,"threshold":1.000}}
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  relay allowed RO_1 on=1 off=1 RO_2 on=1 off=1 RO_9=1
+  reported relays valid=1 mask=0x00 events_dropped=0
+  write setpoint 42.5 -> refused unknown_write_point
+  write setpoint 1000 -> refused unknown_write_point
+  write setpoint 3.3 -> refused unknown_write_point
+  write pump_coil 1 -> refused unknown_write_point
+  write nope 1 -> refused unknown_write_point
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  last telemetry seq=4 len=2144
+== 10_missing_config_id.json
+  parse error: missing_identity_fields
+== 11_bad_point_kind.json
+  parse error: unknown_point_kind
+== 12_bad_rule_action.json
+  parse error: invalid_rule_action
+== 13_bad_current_range.json
+  parse error: invalid_analog_signal
+== 14_telemetry_too_fast.json
+  parse error: interval_out_of_range
+== 15_too_many_slaves.json
+  parse error: too_many_slaves
+== 16_too_many_reads.json
+  parse error: too_many_reads
+== 17_counter_on_di1.json
+  parse ok
+  cfg bytes=14068 fnv=36d347fa device=6af82bd4d57ed01438393a01 config=cfg-rich-0002 imei=863110085129610 deployment=dep-0002
+  cfg telemetry=2000 sample=50 full=1 cap=8 proto=1 flags=0x0201 header=1 debug=0x81
+  point DI_1 kind=2 en=1 edge=0 ah=1 width=32 union=0 deb=5 roll=4294967295 scale=1 off=0 unit= rules=2 [t=1 en=1 sev=1 latch=0 dur=0 rec=0 hi=0 lo=0 hy=0 ctx=2 act=0x00] [t=2 en=1 sev=0 latch=0 dur=0 rec=0 hi=0 lo=0 hy=0 ctx=0 act=0x00]
+  point DI_3 kind=1 en=1 edge=0 ah=0 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point DI_7 kind=2 en=1 edge=0 ah=1 width=32 union=20000 deb=5 roll=1000000 scale=0.5 off=0 unit=L rules=0
+  point DI_8 kind=2 en=1 edge=1 ah=1 width=32 union=0 deb=10 roll=4294967295 scale=1 off=0 unit= rules=0
+  point AI_1 kind=3 en=1 edge=2 ah=1 width=32 union=1 deb=50 roll=4294967295 scale=2 off=0 unit=m rules=1 [t=3 en=1 sev=2 latch=1 dur=200 rec=200 hi=30 lo=0 hy=1 ctx=0 act=0x31]
+  point AI_3 kind=3 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=0.1 off=-50 unit=C rules=1 [t=5 en=1 sev=1 latch=0 dur=0 rec=0 hi=80 lo=10 hy=2 ctx=0 act=0x00]
+  point RO_1 kind=4 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point RO_2 kind=4 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  point MI_1 kind=5 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  slave meter-1 id=3 baud=19200 8/1/1 every=500 timeout=300 retries=1 reads=4 writes=2
+  flash slotA fnv=4ea9ba6a slotB fnv=4847ddc5
+  load ok same=yes
+  flash after 2nd save slotA fnv=4ea9ba6a slotB fnv=1cdd4894
+  identity note_config 6af82bd4d57ed01438393a01
+  input mode 1
+  pulse configure ch=0 debounce=5 filter=20000 edge=0
+  pulse configure ch=1 debounce=10 filter=0 edge=1
+  valid=1 config=cfg-rich-0002 hash= interval=2000 relayflags=0x0201
+  modbus serial 19200 8E1
+  modbus serial 19200 8E1
+  t=10800 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-rich-0002","configHash":"","bootId":"host-boot-0001","seq":5,"ts":"2026-12-19T10:00:10+05:30","values":{"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":1,"transitions":0,"onDurationMs":1000},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"DI_7":{"last":21,"count":21,"delta":14},"DI_8":{"last":6,"count":6,"delta":4},"AI_1":{"last":16.667,"min":16.667,"max":16.667,"avg":16.667,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_2":{"last":1100.000,"min":1100.000,"max":1100.000,"avg":1100.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_3":{"last":70.000,"min":70.000,"max":70.000,"avg":70.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_4":{"last":1300.000,"min":1300.000,"max":1300.000,"avg":1300.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_5":{"last":1400.000,"min":1400.000,"max":1400.000,"avg":1400.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_6":{"last":1500.000,"min":1500.000,"max":1500.000,"avg":1500.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_7":{"last":1600.000,"min":1600.000,"max":1600.000,"avg":1600.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_8":{"last":1700.000,"min":1700.000,"max":1700.000,"avg":1700.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_9":{"last":1800.000,"min":1800.000,"max":1800.000,"avg":1800.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"AI_10":{"last":1900.000,"min":1900.000,"max":1900.000,"avg":1900.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},"RO_1":{"last":0},"RO_2":{"last":0},"MI_1":[{"slaveId":"meter-1","registers":[{"readId":"v_l1","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:09+05:30","maxTs":"2026-12-19T10:00:09+05:30"},{"readId":"kwh","last":257036083,"count":0,"delta":0}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"DI_1-11","eventSeq":11,"telemetrySeq":5,"imei":"863110085129611","configId":"cfg-cloud-0003","ts":"2026-12-19T10:00:07+05:30","source":"DI_1","eventType":"DI_FALLING_EDGE","severity":"info","data":{"value":0.000,"previousValue":1.000,"threshold":0.000}}
+  EVENT {"v":1,"type":"event","eventId":"DI_3-12","eventSeq":12,"telemetrySeq":5,"imei":"863110085129611","configId":"cfg-cloud-0003","ts":"2026-12-19T10:00:07+05:30","source":"DI_3","eventType":"DI_RISING_EDGE","severity":"info","data":{"value":1.000,"previousValue":0.000,"threshold":1.000}}
+  EVENT {"v":1,"type":"event","eventId":"MI_1-13","eventSeq":13,"telemetrySeq":5,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:09+05:30","source":"MI_1","eventType":"AI_THRESHOLD_LOW","severity":"warning","data":{"slaveId":"meter-1","readId":"v_l1","value":0.000,"previousValue":0.000,"threshold":5.000}}
+  modbus serial 19200 8E1
+  modbus serial 19200 8E1
+  relay RO_1=1
+  modbus serial 19200 8E1
+  modbus serial 19200 8E1
+  t=12800 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-rich-0002","configHash":"","bootId":"host-boot-0001","seq":6,"ts":"2026-12-19T10:00:12+05:30","values":{"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":0,"transitions":1,"onDurationMs":1250},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"DI_7":{"last":21,"count":21,"delta":0},"DI_8":{"last":6,"count":6,"delta":0},"AI_1":{"last":58.333,"min":16.667,"max":58.333,"avg":52.083,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_2":{"last":3650.000,"min":1100.000,"max":3650.000,"avg":3267.500,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_3":{"last":330.000,"min":70.000,"max":330.000,"avg":291.000,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_4":{"last":3950.000,"min":1300.000,"max":3950.000,"avg":3552.500,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_5":{"last":4100.000,"min":1400.000,"max":4100.000,"avg":3695.000,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_6":{"last":4250.000,"min":1500.000,"max":4250.000,"avg":3837.500,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_7":{"last":4400.000,"min":1600.000,"max":4400.000,"avg":3980.000,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_8":{"last":4550.000,"min":1700.000,"max":4550.000,"avg":4122.500,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_9":{"last":4700.000,"min":1800.000,"max":4700.000,"avg":4265.000,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"AI_10":{"last":4850.000,"min":1900.000,"max":4850.000,"avg":4407.500,"minTs":"2026-12-19T10:00:10+05:30","maxTs":"2026-12-19T10:00:11+05:30"},"RO_1":{"last":1},"RO_2":{"last":0},"MI_1":[{"slaveId":"meter-1","registers":[{"readId":"v_l1","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:11+05:30","maxTs":"2026-12-19T10:00:11+05:30"},{"readId":"kwh","last":257298231,"count":262148,"delta":262148},{"readId":"alarm_bit","last":0,"transitions":0,"onDurationMs":0},{"readId":"coil0","last":1,"transitions":0,"onDurationMs":0}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"AI_3-14","eventSeq":14,"telemetrySeq":6,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:11+05:30","source":"AI_3","eventType":"AI_OUT_OF_RANGE","severity":"warning","data":{"value":330.000,"previousValue":70.000,"threshold":80.000}}
+  EVENT {"v":1,"type":"event","eventId":"AI_1-15","eventSeq":15,"telemetrySeq":6,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:11+05:30","source":"AI_1","eventType":"AI_THRESHOLD_HIGH","severity":"critical","data":{"value":58.333,"previousValue":58.333,"threshold":30.000,"act":"RO_1=1"}}
+  EVENT {"v":1,"type":"event","eventId":"DI_3-16","eventSeq":16,"telemetrySeq":6,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:12+05:30","source":"DI_3","eventType":"DI_FALLING_EDGE","severity":"info","data":{"value":0.000,"previousValue":1.000,"threshold":0.000}}
+  relay allowed RO_1 on=1 off=0 RO_2 on=1 off=1 RO_9=1
+  reported relays valid=1 mask=0x01 events_dropped=0
+  write setpoint 42.5 -> queued 
+  modbus serial 19200 8E1
+  modbus write fc6 slave=3 addr=300 value=425
+  modbus serial 19200 8E1
+  write result act-0 FAILED readback_mismatch 1009.600
+  write setpoint 1000 -> refused out_of_range
+  write setpoint 3.3 -> refused bad_step
+  write pump_coil 1 -> queued 
+  modbus serial 19200 8E1
+  modbus write fc5 slave=3 addr=5 on=1
+  modbus serial 19200 8E1
+  write result act-3 ACKED  1.000
+  write nope 1 -> refused unknown_write_point
+  modbus serial 19200 8E1
+  relay RO_1=0
+  modbus serial 19200 8E1
+  t=14800 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-rich-0002","configHash":"","bootId":"host-boot-0001","seq":7,"ts":"2026-12-19T10:00:14+05:30","values":{"DI_2":{"last":0,"transitions":0,"onDurationMs":0},"DI_3":{"last":0,"transitions":0,"onDurationMs":0},"DI_4":{"last":0,"transitions":0,"onDurationMs":0},"DI_5":{"last":0,"transitions":0,"onDurationMs":0},"DI_6":{"last":0,"transitions":0,"onDurationMs":0},"DI_7":{"last":21,"count":21,"delta":0},"DI_8":{"last":6,"count":6,"delta":0},"AI_1":{"last":16.667,"min":16.667,"max":58.333,"avg":33.333,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_2":{"last":1000.000,"min":1000.000,"max":3650.000,"avg":2060.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_3":{"last":50.000,"min":50.000,"max":330.000,"avg":162.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_4":{"last":1000.000,"min":1000.000,"max":3950.000,"avg":2180.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_5":{"last":1000.000,"min":1000.000,"max":4100.000,"avg":2240.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_6":{"last":1000.000,"min":1000.000,"max":4250.000,"avg":2300.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_7":{"last":1000.000,"min":1000.000,"max":4400.000,"avg":2360.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_8":{"last":1000.000,"min":1000.000,"max":4550.000,"avg":2420.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_9":{"last":1000.000,"min":1000.000,"max":4700.000,"avg":2480.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"AI_10":{"last":1000.000,"min":1000.000,"max":4850.000,"avg":2540.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:12+05:30"},"RO_1":{"last":0},"RO_2":{"last":0},"MI_1":[{"slaveId":"meter-1","registers":[{"readId":"v_l1","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:13+05:30","maxTs":"2026-12-19T10:00:13+05:30"},{"readId":"kwh","last":257691453,"count":393222,"delta":393222},{"readId":"alarm_bit","last":0,"transitions":0,"onDurationMs":0},{"readId":"coil0","last":1,"transitions":0,"onDurationMs":0}]}]}}
+  EVENT {"v":1,"type":"event","eventId":"AI_3-17","eventSeq":17,"telemetrySeq":7,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:13+05:30","source":"AI_3","eventType":"AI_RECOVERY","severity":"warning","data":{"value":50.000,"previousValue":330.000,"threshold":80.000}}
+  EVENT {"v":1,"type":"event","eventId":"AI_1-18","eventSeq":18,"telemetrySeq":7,"imei":"863110085129610","configId":"cfg-rich-0002","ts":"2026-12-19T10:00:13+05:30","source":"AI_1","eventType":"AI_RECOVERY","severity":"critical","data":{"value":16.667,"previousValue":16.667,"threshold":30.000,"act":"RO_1=0"}}
+  modbus serial 19200 8E1
+  last telemetry seq=7 len=2322
+== 18_not_json.json
+  parse error: parse_to_struct_failed
+== store 01_reference.json
+  result=1 reason=parse_to_struct_failed valid=1 config=cfg-rich-0002 hash=
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 02_rich.json
+  identity note_config 6af82bd4d57ed01438393a01
+  input mode 1
+  pulse configure ch=0 debounce=5 filter=20000 edge=0
+  pulse configure ch=1 debounce=10 filter=0 edge=1
+  debug console 1
+  identity note_config 6af82bd4d57ed01438393a01
+  input mode 1
+  pulse configure ch=0 debounce=5 filter=20000 edge=0
+  pulse configure ch=1 debounce=10 filter=0 edge=1
+  debug console 1
+  result=0 reason= valid=1 config=cfg-rich-0002 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=45e363c9 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 03_cloud_shape.json
+  identity note_config 6af82bd4d57ed01438393a03
+  input mode 0
+  debug console 1
+  identity note_config 6af82bd4d57ed01438393a03
+  input mode 0
+  debug console 1
+  result=0 reason= valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=de148f76 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 10_missing_config_id.json
+  result=1 reason=missing_identity_fields valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 11_bad_point_kind.json
+  result=1 reason=unknown_point_kind valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 12_bad_rule_action.json
+  result=1 reason=invalid_rule_action valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 13_bad_current_range.json
+  result=1 reason=invalid_analog_signal valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 14_telemetry_too_fast.json
+  result=1 reason=interval_out_of_range valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 15_too_many_slaves.json
+  result=1 reason=too_many_slaves valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 16_too_many_reads.json
+  result=1 reason=too_many_reads valid=1 config=cfg-cloud-0003 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 17_counter_on_di1.json
+  identity note_config 6af82bd4d57ed01438393a01
+  input mode 1
+  pulse configure ch=0 debounce=5 filter=20000 edge=0
+  pulse configure ch=1 debounce=10 filter=0 edge=1
+  debug console 1
+  identity note_config 6af82bd4d57ed01438393a01
+  input mode 1
+  pulse configure ch=0 debounce=5 filter=20000 edge=0
+  pulse configure ch=1 debounce=10 filter=0 edge=1
+  debug console 1
+  result=0 reason= valid=1 config=cfg-rich-0002 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4ed4ba96 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 18_not_json.json
+  not json

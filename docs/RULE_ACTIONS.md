@@ -19,7 +19,7 @@ platform only sends them to units that reported 1.0.19 or later in `hello`).
 The rule's event gains `data.act` (`"RO_1=0"`: what this edge does to the relay). The relay's own state report shows what really
 happened.
 
-## Behaviour (`Core/Src/app_rule_action.c`, 26 host checks in `scripts/rule_action_host_test.c`)
+## Behaviour (`platform/rules/src/app_rule_action.c`, 26 host checks in `tests/host/rule_action_host_test.c`)
 
 - A raise **takes** the relay: it is held at `actRaise` while the alarm is active. The wanted state is written on every sample
   tick until the relay driver accepts it (its 500 ms chatter guard refuses a change too soon after the last), so a protective

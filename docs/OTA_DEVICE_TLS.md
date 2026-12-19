@@ -1,6 +1,6 @@
 # OTA modem TLS trust
 
-The HTTPS OTA path uses a public PEM trust anchor, `ThirdParty/ota_ca/gts-root-r4.pem`. PEM is a text encoding for an X.509 certificate. This certificate is public; it is not a password, token, or device identity. The firmware build verifies its fingerprint and generates an ignored C header from the PEM so the application can install it automatically into the SIMCom modem certificate store.
+The HTTPS OTA path uses a public PEM trust anchor, `platform/comms/certs/ota_ca/gts-root-r4.pem`. PEM is a text encoding for an X.509 certificate. This certificate is public; it is not a password, token, or device identity. The firmware build verifies its fingerprint and generates an ignored C header from the PEM so the application can install it automatically into the SIMCom modem certificate store.
 
 Before an HTTPS OTA request, the application:
 

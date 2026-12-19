@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "device_id": "6af82bd4d57ed01438393a03",
+  "configId": "cfg-cloud-0003",
+  "imei": "863110085129611",
+  "apiKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "deploymentId": "dep-0003",
+  "telemetryInterval": 60000,
+  "telemetry": {
+    "sampleIntervalMs": 50,
+    "sendFullSnapshot": true,
+    "eventCapPerInterval": 8
+  },
+  "points": [
+    {
+      "key": "AI_1",
+      "name": "Analog Input",
+      "kind": "analog",
+      "enabled": true,
+      "rules": [
+        {
+          "type": "threshold_high",
+          "enabled": true,
+          "severity": "critical",
+          "high": 10,
+          "low": 8,
+          "durationMs": 2000,
+          "hysteresis": 2,
+          "recoveryDurationMs": 1000,
+          "contextKeys": [
+            "AI_1"
+          ]
+        }
+      ],
+      "unit": "bar",
+      "scale": 0.001,
+      "offset": 2
+    },
+    {
+      "key": "DI_1",
+      "name": "Digital Input",
+      "kind": "digital",
+      "enabled": true,
+      "rules": [],
+      "digital": {
+        "activeHigh": true
+      }
+    },
+    {
+      "key": "MI_1",
+      "name": "Modbus Input",
+      "kind": "modbus",
+      "enabled": true,
+      "rules": [],
+      "slaves": [
+        {
+          "slaveId": 1,
+          "name": "Slave 1",
+          "serial": {
+            "baudRate": 9600,
+            "dataBits": 8,
+            "stopBits": 1,
+            "parity": "none"
+          },
+          "polling": {
+            "intervalMs": 1000,
+            "timeoutMs": 2000,
+            "retries": 3
+          },
+          "reads": [
+            {
+              "readId": "329623a9-b2a8-4f62-a12c-5e71c8dec84b",
+              "name": "Temperature",
+              "tag": "",
+              "kind": "analog",
+              "unit": "C",
+              "func": 3,
+              "start": 0,
+              "qty": 1,
+              "dataType": "uint16",
+              "endianness": "none",
+              "scale": 1,
+              "offset": 0,
+              "rules": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "RO_1",
+      "name": "Relay Output",
+      "kind": "relay",
+      "enabled": false,
+      "rules": [],
+      "unit": ""
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+name: Firmware CI
+
+# Every push and pull request: host tests, the layer check, and a build of every
+# firmware target the change can affect (scripts/affected_targets.sh). Nothing is
+# signed, uploaded or released here; releases stay in upload-firmware-to-r2.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Host tests and layer check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Host tests
+        run: tests/host/run.sh
+      - name: Layer boundaries
+        run: python3 scripts/check_layers.py
+      - name: Unique firmware targets
+        run: python3 scripts/check_targets.py
+
+  plan:
+    name: Pick affected targets
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [[ -z "${base}" || "${base}" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            targets="$(scripts/targets.sh --buildable)"   # first push or unknown base: build everything
+          else
+            targets="$(scripts/affected_targets.sh "${base}" "${{ github.sha }}")"
+          fi
+          echo "Targets:"; echo "${targets:-(none)}"
+          matrix="$(printf '%s\n' "${targets}" | jq -R -s -c 'split("\n") | map(select(length > 0) | split(" ") | {product: .[0], variant: .[1]})')"
+          echo "matrix=${matrix}" >> "${GITHUB_OUTPUT}"
+
+  build:
+    name: Build ${{ matrix.target.product }} ${{ matrix.target.variant }}
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi
+      # No network secrets in CI builds: the image uses placeholder MQTT settings and is never released.
+      - name: Build twice and check the image is reproducible
+        shell: bash
+        env:
+          SOURCE_DATE_EPOCH: "1766102400"
+          FW_SKIP_PACKAGE: "1"
+        run: |
+          set -euo pipefail
+          p="${{ matrix.target.product }}"; v="${{ matrix.target.variant }}"
+          scripts/build.sh "${p}" "${v}"
+          first="$(sha256sum "build/${p}-${v}/BALCKPILL_BASED_GENERIC_GATEWAY.bin" | awk '{print $1}')"
+          scripts/build.sh "${p}" "${v}"
+          second="$(sha256sum "build/${p}-${v}/BALCKPILL_BASED_GENERIC_GATEWAY.bin" | awk '{print $1}')"
+          echo "app image sha256: ${first}"
+          [[ "${first}" == "${second}" ]] || { echo "::error::Two builds of the same commit differ"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target.product }}-${{ matrix.target.variant }}-ci
+          path: |
+            build/${{ matrix.target.product }}-${{ matrix.target.variant }}/*.elf
+            build/${{ matrix.target.product }}-${{ matrix.target.variant }}/*.map
+          retention-days: 7

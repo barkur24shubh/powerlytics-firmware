@@ -97,7 +97,7 @@ jobs:
 
           if ! grep -a -q "${FIRMWARE_VERSION}" "${ARTIFACT_DIR}/BALCKPILL_BASED_GENERIC_GATEWAY.bin"; then
             echo "::error::Firmware artifact does not contain embedded version ${FIRMWARE_VERSION}."
-            echo "::error::Update Core/Inc/app_firmware.h, rebuild, and refresh artifacts before publishing."
+            echo "::error::Update products/powerlytics/include/app_firmware.h, rebuild, and refresh artifacts before publishing."
             exit 1
           fi
 

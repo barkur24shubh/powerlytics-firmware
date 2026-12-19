@@ -1,0 +1,71 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 22,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake"
+    },
+    {
+      "name": "powerlytics-b1-v4-c",
+      "displayName": "Powerlytics B1-V4-C",
+      "inherits": "base",
+      "cacheVariables": {
+        "FW_PRODUCT": "powerlytics",
+        "FW_VARIANT": "b1-v4-c"
+      }
+    },
+    {
+      "name": "powerlytics-b1-beta-c",
+      "displayName": "Powerlytics B1-BETA-C (app build fails today: board profile incomplete)",
+      "inherits": "base",
+      "cacheVariables": {
+        "FW_PRODUCT": "powerlytics",
+        "FW_VARIANT": "b1-beta-c"
+      }
+    },
+    {
+      "name": "skymetric-b1-v4-c",
+      "displayName": "SkyMetric B1-V4-C",
+      "inherits": "base",
+      "cacheVariables": {
+        "FW_PRODUCT": "skymetric",
+        "FW_VARIANT": "b1-v4-c"
+      }
+    },
+    {
+      "name": "vidhyut-metrics-b1-v4-c",
+      "displayName": "VidhyutMetrics B1-V4-C",
+      "inherits": "base",
+      "cacheVariables": {
+        "FW_PRODUCT": "vidhyut-metrics",
+        "FW_VARIANT": "b1-v4-c"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "powerlytics-b1-v4-c",
+      "configurePreset": "powerlytics-b1-v4-c"
+    },
+    {
+      "name": "powerlytics-b1-beta-c",
+      "configurePreset": "powerlytics-b1-beta-c"
+    },
+    {
+      "name": "skymetric-b1-v4-c",
+      "configurePreset": "skymetric-b1-v4-c"
+    },
+    {
+      "name": "vidhyut-metrics-b1-v4-c",
+      "configurePreset": "vidhyut-metrics-b1-v4-c"
+    }
+  ]
+}

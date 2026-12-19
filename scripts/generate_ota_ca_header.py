@@ -10,8 +10,8 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-PEM = ROOT / "ThirdParty/ota_ca/powerlytics-ota-download-root-ca.pem"
-OUT = ROOT / "Core/Inc/ota_root_ca.h"
+PEM = ROOT / "platform/comms/certs/ota_ca/powerlytics-ota-download-root-ca.pem"
+OUT = ROOT / "platform/comms/include/ota_root_ca.h"
 EXPECTED_SHA1 = "DB015F9CF9866AED208743C150D1CA17000B8652"
 MAX_MODEM_CERT_BYTES = 10240
 
@@ -34,7 +34,7 @@ def main() -> None:
     lines = pem.decode("ascii").splitlines(keepends=True)
     body = "\n".join(f'    "{line.rstrip(chr(10)).replace(chr(92), chr(92)*2).replace(chr(34), chr(92)+chr(34))}\\n"' for line in lines)
     OUT.write_text(
-        "/* Generated from ThirdParty/ota_ca/powerlytics-ota-download-root-ca.pem; do not edit. */\n"
+        "/* Generated from platform/comms/certs/ota_ca/powerlytics-ota-download-root-ca.pem; do not edit. */\n"
         "#ifndef OTA_ROOT_CA_H\n#define OTA_ROOT_CA_H\n\n"
         "static const unsigned char ota_root_ca_pem[] =\n"
         f"{body};\n"

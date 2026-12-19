@@ -2,13 +2,19 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ARTIFACT_DIR="${ROOT_DIR}/artifacts"
-APP_BUILD_DIR="${ROOT_DIR}/Debug"
-BOOT_BUILD_DIR="${ROOT_DIR}/Bootloader/Debug"
+# Called by scripts/build.sh with PRODUCT, BUILD_DIR, BOARD_SLUG and BOARD_SKU set.
+ARTIFACT_DIR="${ARTIFACT_DIR:-${ROOT_DIR}/artifacts}"
+PRODUCT="${PRODUCT:-powerlytics}"
+BUILD_DIR="${BUILD_DIR:?BUILD_DIR is not set: run scripts/build.sh <product> <variant>}"
+APP_BUILD_DIR="${BUILD_DIR}"
+BOOT_BUILD_DIR="${BUILD_DIR}"
+if [[ -z "${OBJCOPY:-}" ]]; then
+  OBJCOPY="$(sed -n 's/^CMAKE_OBJCOPY:FILEPATH=//p' "${BUILD_DIR}/CMakeCache.txt" | head -n 1)"
+fi
 OBJCOPY="${OBJCOPY:-arm-none-eabi-objcopy}"
-BOARD_SLUG="${POWERLYTICS_BOARD_SLUG:-}"
-BOARD_SKU="${POWERLYTICS_BOARD_SKU:-}"
-FIRMWARE_VERSION="$(sed -n 's/^#define APP_FIRMWARE_VERSION[[:space:]]*"\([^"]*\)".*/\1/p' "${ROOT_DIR}/Core/Inc/app_firmware.h" | head -n 1)"
+BOARD_SLUG="${BOARD_SLUG:-}"
+BOARD_SKU="${BOARD_SKU:-}"
+FIRMWARE_VERSION="$(sed -n 's/^#define APP_FIRMWARE_VERSION[[:space:]]*"\([^"]*\)".*/\1/p' "${ROOT_DIR}/products/${PRODUCT}/include/app_firmware.h" | head -n 1)"
 
 "${OBJCOPY}" -O binary \
   "${APP_BUILD_DIR}/BALCKPILL_BASED_GENERIC_GATEWAY.elf" \
@@ -48,7 +54,7 @@ required=(
 for file in "${required[@]}"; do
   if [[ ! -f "${file}" ]]; then
     echo "Missing build output: ${file}" >&2
-    echo "Run ./scripts/flash_ota_pair.sh or build Bootloader and Debug first." >&2
+    echo "Run scripts/build.sh <product> <variant> first." >&2
     exit 1
   fi
 done
@@ -77,7 +83,7 @@ cp "${ARTIFACT_DIR}/app/BALCKPILL_BASED_GENERIC_GATEWAY.map" "${ARTIFACT_DIR}/"
 
 if [[ -n "${BOARD_SLUG}" ]]; then
   board_dir="${ARTIFACT_DIR}/boards/${BOARD_SLUG}"
-  board_name="powerlytics-${BOARD_SLUG}-${FIRMWARE_VERSION:-unknown}"
+  board_name="${PRODUCT}-${BOARD_SLUG}-${FIRMWARE_VERSION:-unknown}"
 
   mkdir -p "${board_dir}"
 

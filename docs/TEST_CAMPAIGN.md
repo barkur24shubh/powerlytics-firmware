@@ -282,8 +282,7 @@ Event source without hardware: a `threshold_high` rule on AI_1 (high 850, hyster
 
 ## 14. Alarm rules in plant scenarios (2026-11-18, firmware 1.0.12)
 
-Rule state machine moved to `Core/Src/app_rule_eval.c`; host tests `scripts/rule_eval_host_test.c` (52 checks):
-`cc -std=c11 -Wall -Wextra -ICore/Inc scripts/rule_eval_host_test.c Core/Src/app_rule_eval.c -lm -o /tmp/rule_test && /tmp/rule_test`
+Rule state machine moved to `Core/Src/app_rule_eval.c` (now `platform/rules/src/app_rule_eval.c`); host tests `scripts/rule_eval_host_test.c` (now `tests/host/`, 52 checks), run with `tests/host/run.sh`.
 
 | # | Scenario | Before (1.0.11) | 1.0.12 |
 |---|---|---|---|

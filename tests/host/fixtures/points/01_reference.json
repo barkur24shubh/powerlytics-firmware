@@ -1,0 +1,475 @@
+{
+  "v": 1,
+  "device_id": "device-object-id",
+  "configId": "backend-validation-001",
+  "imei": "863110085129610",
+  "apiKey": "device-api-key",
+  "telemetryInterval": 60000,
+  "points": [
+    {
+      "key": "DI_1",
+      "kind": "digital",
+      "enabled": true,
+      "digital": {
+        "activeHigh": true
+      },
+      "rules": [
+        {
+          "type": "rising_edge",
+          "enabled": true,
+          "severity": "info"
+        },
+        {
+          "type": "falling_edge",
+          "enabled": true,
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "key": "DI_2",
+      "kind": "digital",
+      "enabled": true,
+      "digital": {
+        "activeHigh": false
+      },
+      "rules": [
+        {
+          "type": "rising_edge",
+          "enabled": true,
+          "severity": "warning"
+        },
+        {
+          "type": "falling_edge",
+          "enabled": true,
+          "severity": "critical"
+        }
+      ]
+    },
+    {
+      "key": "DI_3",
+      "kind": "digital",
+      "enabled": true,
+      "digital": {
+        "activeHigh": true
+      },
+      "rules": []
+    },
+    {
+      "key": "DI_4",
+      "kind": "digital",
+      "enabled": false,
+      "digital": {
+        "activeHigh": true
+      },
+      "rules": []
+    },
+    {
+      "key": "AI_1",
+      "kind": "analog",
+      "enabled": true,
+      "scale": 1.0,
+      "offset": 0.0,
+      "rules": [
+        {
+          "type": "threshold_high",
+          "enabled": true,
+          "severity": "warning",
+          "durationMs": 1000,
+          "recoveryDurationMs": 1000,
+          "high": 80.0,
+          "hysteresis": 2.0
+        }
+      ]
+    },
+    {
+      "key": "AI_2",
+      "kind": "analog",
+      "enabled": true,
+      "scale": 0.01,
+      "offset": -10.0,
+      "rules": [
+        {
+          "type": "threshold_low",
+          "enabled": true,
+          "severity": "critical",
+          "durationMs": 500,
+          "recoveryDurationMs": 2000,
+          "low": 20.0,
+          "hysteresis": 1.0
+        }
+      ]
+    },
+    {
+      "key": "AI_3",
+      "kind": "analog",
+      "enabled": true,
+      "scale": 1.0,
+      "offset": 0.0,
+      "rules": [
+        {
+          "type": "out_of_range",
+          "enabled": true,
+          "severity": "warning",
+          "durationMs": 1000,
+          "recoveryDurationMs": 1000,
+          "low": 10.0,
+          "high": 90.0,
+          "hysteresis": 2.0
+        }
+      ]
+    },
+    {
+      "key": "AI_4",
+      "kind": "analog",
+      "enabled": true,
+      "scale": 1.0,
+      "offset": 0.0,
+      "rules": [
+        {
+          "type": "in_range",
+          "enabled": true,
+          "severity": "info",
+          "durationMs": 0,
+          "recoveryDurationMs": 0,
+          "low": 40.0,
+          "high": 60.0,
+          "hysteresis": 1.0
+        }
+      ]
+    },
+    {
+      "key": "AI_5",
+      "kind": "analog",
+      "enabled": false,
+      "scale": 1.0,
+      "offset": 0.0,
+      "rules": []
+    },
+    {
+      "key": "MI_1",
+      "kind": "modbus",
+      "slaves": [
+        {
+          "unique_slave_id": "slave-coils",
+          "slaveId": 1,
+          "serial": {
+            "baudRate": 9600,
+            "dataBits": 8,
+            "stopBits": 1,
+            "parity": "none"
+          },
+          "polling": {
+            "intervalMs": 1000,
+            "timeoutMs": 2000
+          },
+          "reads": [
+            {
+              "readId": "fc1-coil",
+              "kind": "digital",
+              "func": 1,
+              "start": 0,
+              "qty": 1,
+              "dataType": "bool",
+              "bitIndex": 0,
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc2-discrete",
+              "kind": "digital",
+              "func": 2,
+              "start": 1,
+              "qty": 1,
+              "dataType": "bit",
+              "bitIndex": 0,
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            }
+          ]
+        },
+        {
+          "unique_slave_id": "slave-holding",
+          "slaveId": 2,
+          "serial": {
+            "baudRate": 19200,
+            "dataBits": 8,
+            "stopBits": 1,
+            "parity": "even"
+          },
+          "polling": {
+            "intervalMs": 2000,
+            "timeoutMs": 1500
+          },
+          "reads": [
+            {
+              "readId": "fc3-u16",
+              "kind": "analog",
+              "func": 3,
+              "start": 0,
+              "qty": 1,
+              "dataType": "uint16",
+              "endianness": "none",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc3-i16",
+              "kind": "analog",
+              "func": 3,
+              "start": 1,
+              "qty": 1,
+              "dataType": "int16",
+              "endianness": "none",
+              "scale": 0.1,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc3-u32",
+              "kind": "counter",
+              "func": 3,
+              "start": 2,
+              "qty": 2,
+              "dataType": "uint32",
+              "endianness": "ABCD",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc3-i32",
+              "kind": "analog",
+              "func": 3,
+              "start": 4,
+              "qty": 2,
+              "dataType": "int32",
+              "endianness": "BADC",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc3-f32",
+              "kind": "analog",
+              "func": 3,
+              "start": 6,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "CDAB",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": [
+                {
+                  "type": "threshold_high",
+                  "enabled": true,
+                  "severity": "critical",
+                  "durationMs": 1000,
+                  "recoveryDurationMs": 1000,
+                  "high": 250.0,
+                  "hysteresis": 5.0
+                }
+              ]
+            },
+            {
+              "readId": "fc3-raw",
+              "kind": "raw",
+              "func": 3,
+              "start": 8,
+              "qty": 1,
+              "dataType": "raw16",
+              "endianness": "none",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            }
+          ]
+        },
+        {
+          "unique_slave_id": "slave-input",
+          "slaveId": 3,
+          "serial": {
+            "baudRate": 38400,
+            "dataBits": 8,
+            "stopBits": 2,
+            "parity": "odd"
+          },
+          "polling": {
+            "intervalMs": 5000,
+            "timeoutMs": 2500
+          },
+          "reads": [
+            {
+              "readId": "fc4-abcd",
+              "kind": "analog",
+              "func": 4,
+              "start": 0,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc4-badc",
+              "kind": "analog",
+              "func": 4,
+              "start": 2,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "BADC",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc4-cdab",
+              "kind": "analog",
+              "func": 4,
+              "start": 4,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "CDAB",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc4-dcba",
+              "kind": "analog",
+              "func": 4,
+              "start": 6,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "DCBA",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc4-bitfield",
+              "kind": "raw",
+              "func": 4,
+              "start": 8,
+              "qty": 1,
+              "dataType": "bitfield",
+              "endianness": "none",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            },
+            {
+              "readId": "fc4-enum",
+              "kind": "enum",
+              "func": 4,
+              "start": 9,
+              "qty": 1,
+              "dataType": "enum",
+              "endianness": "none",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": []
+            }
+          ]
+        },
+        {
+          "unique_slave_id": "slave-rules",
+          "slaveId": 247,
+          "serial": {
+            "baudRate": 115200,
+            "dataBits": 8,
+            "stopBits": 1,
+            "parity": "none"
+          },
+          "polling": {
+            "intervalMs": 10000,
+            "timeoutMs": 3000
+          },
+          "reads": [
+            {
+              "readId": "mb-high",
+              "kind": "analog",
+              "func": 4,
+              "start": 0,
+              "qty": 1,
+              "dataType": "uint16",
+              "endianness": "none",
+              "scale": 0.1,
+              "offset": -5.0,
+              "rules": [
+                {
+                  "type": "threshold_high",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 1000,
+                  "recoveryDurationMs": 1000,
+                  "high": 80.0,
+                  "hysteresis": 2.0
+                }
+              ]
+            },
+            {
+              "readId": "mb-low",
+              "kind": "analog",
+              "func": 4,
+              "start": 1,
+              "qty": 1,
+              "dataType": "uint16",
+              "endianness": "none",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "critical",
+                  "durationMs": 500,
+                  "recoveryDurationMs": 1000,
+                  "low": 10.0,
+                  "hysteresis": 1.0
+                }
+              ]
+            },
+            {
+              "readId": "mb-range",
+              "kind": "analog",
+              "func": 4,
+              "start": 2,
+              "qty": 1,
+              "dataType": "uint16",
+              "endianness": "none",
+              "scale": 1.0,
+              "offset": 0.0,
+              "rules": [
+                {
+                  "type": "out_of_range",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 1000,
+                  "recoveryDurationMs": 1000,
+                  "low": 20.0,
+                  "high": 80.0,
+                  "hysteresis": 2.0
+                },
+                {
+                  "type": "in_range",
+                  "enabled": false,
+                  "severity": "info",
+                  "durationMs": 0,
+                  "recoveryDurationMs": 0,
+                  "low": 40.0,
+                  "high": 60.0,
+                  "hysteresis": 1.0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

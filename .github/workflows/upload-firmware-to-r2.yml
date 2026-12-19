@@ -1,28 +1,43 @@
-name: Upload firmware to private R2 (staged)
+name: Release firmware to private R2 (staged)
 
+# One release = one target (product variant), signed, uploaded to R2 and registered as STAGED.
+#
+# Automatic: push a tag <product>/<variant>/v<version>, for example
+#   git tag powerlytics/b1-v4-c/v1.0.30 && git push origin powerlytics/b1-v4-c/v1.0.30
+# The tag's version must equal APP_FIRMWARE_VERSION in products/<product>/include/app_firmware.h, and the
+# DeviceModel is found from the variant's firmware target (no model id to paste).
+# Manual: run the workflow with the same three values (device_model_id only to pick between models
+# that share a target).
 on:
+  push:
+    tags:
+      - "*/*/v*"
   workflow_dispatch:
     inputs:
+      product:
+        description: Product folder under products/
+        required: true
+        default: powerlytics
+        type: string
+      board_slug:
+        description: Variant folder under products/<product>/variants/
+        required: true
+        default: b1-v4-c
+        type: string
       firmware_version:
-        description: Version embedded in the selected board artifact
+        description: Version embedded in the image (APP_FIRMWARE_VERSION)
         required: true
         type: string
       device_model_id:
-        description: DeviceModel MongoDB ID registered in Powerlytics
-        required: true
+        description: Optional DeviceModel id; empty = the one model whose firmwareTarget is the variant's target
+        required: false
         type: string
-      board_slug:
-        description: Board build variant
-        required: true
-        type: choice
-        options:
-          - b1-v4-c
 
 permissions:
   contents: read
 
 concurrency:
-  group: firmware-release-${{ inputs.device_model_id }}-${{ inputs.firmware_version }}
+  group: firmware-release-${{ github.ref_name }}-${{ inputs.product }}-${{ inputs.board_slug }}-${{ inputs.firmware_version }}
   cancel-in-progress: false
 
 jobs:
@@ -34,13 +49,43 @@ jobs:
       AWS_DEFAULT_REGION: auto
       AWS_EC2_METADATA_DISABLED: "true"
       OTA_SIGNING_PUBLIC_KEY_HEX: ${{ vars.OTA_SIGNING_PUBLIC_KEY_HEX }}
-      FIRMWARE_VERSION: ${{ inputs.firmware_version }}
-      DEVICE_MODEL_ID: ${{ inputs.device_model_id }}
-      BOARD_SLUG: ${{ inputs.board_slug }}
 
     steps:
       - name: Checkout firmware repository
         uses: actions/checkout@v4
+
+      # Product, variant, version, firmware target and the product's backend, from the tag or the inputs.
+      - name: Resolve the release target
+        shell: bash
+        env:
+          INPUT_PRODUCT: ${{ inputs.product }}
+          INPUT_VARIANT: ${{ inputs.board_slug }}
+          INPUT_VERSION: ${{ inputs.firmware_version }}
+          INPUT_MODEL_ID: ${{ inputs.device_model_id }}
+          BACKEND_API_URL_POWERLYTICS: ${{ secrets.BACKEND_API_URL }}
+          BACKEND_API_URL_SKYMETRIC: ${{ secrets.BACKEND_API_URL_SKYMETRIC }}
+          BACKEND_API_URL_VIDHYUT_METRICS: ${{ secrets.BACKEND_API_URL_VIDHYUT_METRICS }}
+          BACKEND_API_URL_PUMPITUP: ${{ secrets.BACKEND_API_URL_PUMPITUP }}
+        run: ./scripts/release_target.sh >> "${GITHUB_ENV}"
+
+      - name: Find the DeviceModel for the firmware target
+        shell: bash
+        env:
+          FIRMWARE_WEBHOOK_API_KEY: ${{ secrets.FIRMWARE_WEBHOOK_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${DEVICE_MODEL_ID}" ]]; then echo "Using the given DeviceModel ${DEVICE_MODEL_ID}"; exit 0; fi
+          if [[ -z "${FIRMWARE_WEBHOOK_API_KEY:-}" ]]; then echo "::error::Missing GitHub Actions secret: FIRMWARE_WEBHOOK_API_KEY"; exit 1; fi
+          response="$(mktemp)"
+          status="$(curl --silent --show-error --output "${response}" --write-out '%{http_code}' --get \
+            --data-urlencode "firmwareTarget=${FW_TARGET}" -H "x-api-key: ${FIRMWARE_WEBHOOK_API_KEY}" \
+            "${BACKEND_API_URL%/}/firmware/webhook/device-model")"
+          if [[ ! "${status}" =~ ^2 ]]; then
+            echo "::error::No unique DeviceModel with firmwareTarget ${FW_TARGET} (HTTP ${status})"; cat "${response}"; exit 1
+          fi
+          model_id="$(jq -r '.deviceModelId' "${response}")"
+          echo "DeviceModel $(jq -r '.name' "${response}") (${model_id}) has firmware target ${FW_TARGET}"
+          echo "DEVICE_MODEL_ID=${model_id}" >> "${GITHUB_ENV}"
 
       - name: Install ARM firmware toolchain
         shell: bash
@@ -58,13 +103,13 @@ jobs:
           host_test="$(mktemp)"
           trap 'rm -f "${host_test}"' EXIT
           cc -std=c11 -O2 -Wall -Wextra \
-            -IThirdParty/monocypher -IBootloader/Inc \
-            scripts/ota_signature_host_test.c \
-            Bootloader/Src/ota_signature.c \
-            ThirdParty/monocypher/monocypher.c \
-            ThirdParty/monocypher/monocypher-ed25519.c \
+            -Ivendor/monocypher -Iplatform/bootloader/Inc \
+            tests/host/ota_signature_host_test.c \
+            platform/bootloader/Src/ota_signature.c \
+            vendor/monocypher/monocypher.c \
+            vendor/monocypher/monocypher-ed25519.c \
             -o "${host_test}"
-          node scripts/test_ota_signature.mjs "${host_test}"
+          node tests/host/test_ota_signature.mjs "${host_test}"
 
       - name: Derive and check the firmware signing public key
         id: signing
@@ -88,7 +133,7 @@ jobs:
           fi
           echo "public_key_hex=${derived_key,,}" >> "${GITHUB_OUTPUT}"
 
-      # Without Core/Inc/config.local.h the build silently uses placeholder
+      # Without platform/comms/include/config.local.h the build silently uses placeholder
       # network settings (MQTT host example.invalid). A device that installed
       # such an image could never reconnect, so write the real values from
       # secrets and refuse to build without them. The file stays in the
@@ -126,7 +171,7 @@ jobs:
             printf '#define MQTT_PASSWORD        "%s"\n' "${FW_MQTT_PASSWORD}"
             echo '#define MQTT_TIMEOUT_MS      10000U'
             echo '#endif'
-          } > Core/Inc/config.local.h
+          } > platform/comms/include/config.local.h
 
       - name: Build selected board from this commit
         shell: bash
@@ -134,7 +179,7 @@ jobs:
           TOOLBIN: /usr/bin
           OBJCOPY: /usr/bin/arm-none-eabi-objcopy
           OTA_SIGNING_PUBLIC_KEY_HEX: ${{ steps.signing.outputs.public_key_hex }}
-        run: ./scripts/build_board.sh "${{ inputs.board_slug }}"
+        run: ./scripts/build.sh "${PRODUCT}" "${VARIANT}"
 
       - name: Validate release inputs and artifact
         id: release
@@ -144,7 +189,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          required=(DEVICE_MODEL_ID FIRMWARE_VERSION OTA_SIGNING_PRIVATE_KEY_PEM OTA_SIGNING_PUBLIC_KEY_HEX BOARD_SLUG)
+          required=(DEVICE_MODEL_ID FIRMWARE_VERSION OTA_SIGNING_PRIVATE_KEY_PEM OTA_SIGNING_PUBLIC_KEY_HEX BOARD_SLUG FW_TARGET)
           for name in "${required[@]}"; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Missing GitHub Actions secret or input: ${name}"
@@ -196,7 +241,7 @@ jobs:
           chmod 600 "${signing_key_file}"
           trap 'rm -f "${signature_message}" "${signature_file}" "${signing_key_file}"' EXIT
           printf '%s\n' "${OTA_SIGNING_PRIVATE_KEY_PEM}" > "${signing_key_file}"
-          printf 'Powerlytics OTA v1\n%s\n%s\n%s\n%s\n' "${BOARD_SLUG}" "${FIRMWARE_VERSION}" "${size_bytes}" "${sha256}" > "${signature_message}"
+          printf 'Powerlytics OTA v1\n%s\n%s\n%s\n%s\n' "${FW_TARGET}" "${FIRMWARE_VERSION}" "${size_bytes}" "${sha256}" > "${signature_message}"
           openssl pkeyutl -sign -rawin -inkey "${signing_key_file}" -in "${signature_message}" -out "${signature_file}"
           signature_ed25519="$(xxd -p -c 256 "${signature_file}")"
           object_key="firmware/${DEVICE_MODEL_ID}/${FIRMWARE_VERSION}/firmware.bin"
@@ -247,13 +292,15 @@ jobs:
           jq -n \
             --arg version "${FIRMWARE_VERSION}" \
             --arg board "${BOARD_SLUG}" \
+            --arg product "${PRODUCT}" \
+            --arg target "${FW_TARGET}" \
             --arg modelId "${DEVICE_MODEL_ID}" \
             --arg commit "${GITHUB_SHA}" \
             --arg repository "${GITHUB_REPOSITORY}" \
             --arg sha256 "${{ steps.release.outputs.sha256 }}" \
             --arg signature "${{ steps.release.outputs.signature_ed25519 }}" \
             --argjson sizeBytes "${{ steps.release.outputs.size_bytes }}" \
-            '{schemaVersion:1,releaseState:"STAGED",deviceModelId:$modelId,boardSlug:$board,firmwareVersion:$version,sourceCommitSha:$commit,sourceRepo:$repository,checksumSha256:$sha256,sizeBytes:$sizeBytes,signatureAlgorithm:"Ed25519",signatureEd25519:$signature}' \
+            '{schemaVersion:1,releaseState:"STAGED",deviceModelId:$modelId,product:$product,firmwareTarget:$target,boardSlug:$board,firmwareVersion:$version,sourceCommitSha:$commit,sourceRepo:$repository,checksumSha256:$sha256,sizeBytes:$sizeBytes,signatureAlgorithm:"Ed25519",signatureEd25519:$signature}' \
             > "${manifest}"
 
           aws s3 cp "${{ steps.release.outputs.app }}" "s3://${R2_BUCKET}/${object_key}" \
@@ -270,32 +317,31 @@ jobs:
       - name: Publish private bootloader handoff artifact
         uses: actions/upload-artifact@v4
         with:
-          name: powerlytics-${{ inputs.board_slug }}-ota-bootstrap-${{ inputs.firmware_version }}
+          name: ${{ env.PRODUCT }}-${{ env.VARIANT }}-ota-bootstrap-${{ env.FIRMWARE_VERSION }}
           path: |
-            artifacts/boards/${{ inputs.board_slug }}/powerlytics_bootloader.bin
-            artifacts/boards/${{ inputs.board_slug }}/powerlytics_bootloader.hex
-            artifacts/boards/${{ inputs.board_slug }}/powerlytics_bootloader.elf
-            artifacts/boards/${{ inputs.board_slug }}/manifest.json
+            artifacts/boards/${{ env.BOARD_SLUG }}/powerlytics_bootloader.bin
+            artifacts/boards/${{ env.BOARD_SLUG }}/powerlytics_bootloader.hex
+            artifacts/boards/${{ env.BOARD_SLUG }}/powerlytics_bootloader.elf
+            artifacts/boards/${{ env.BOARD_SLUG }}/manifest.json
           if-no-files-found: error
           retention-days: 30
 
       - name: Register staged release with Powerlytics API
         shell: bash
         env:
-          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
           FIRMWARE_WEBHOOK_API_KEY: ${{ secrets.FIRMWARE_WEBHOOK_API_KEY }}
         run: |
           set -euo pipefail
           for name in BACKEND_API_URL FIRMWARE_WEBHOOK_API_KEY; do
             if [[ -z "${!name:-}" ]]; then echo "::error::Missing GitHub Actions secret: ${name}"; exit 1; fi
           done
-          # Highlights shown behind the (i) button in the admin panel: release-notes/<version>.md, one line each.
+          # Highlights shown behind the (i) button in the admin panel: products/<product>/release-notes/<version>.md, one line each.
           release_notes=""
-          if [[ -f "release-notes/${FIRMWARE_VERSION}.md" ]]; then release_notes="$(head -c 4000 "release-notes/${FIRMWARE_VERSION}.md")"; fi
+          if [[ -f "products/${PRODUCT}/release-notes/${FIRMWARE_VERSION}.md" ]]; then release_notes="$(head -c 4000 "products/${PRODUCT}/release-notes/${FIRMWARE_VERSION}.md")"; fi
           payload="$(jq -n \
             --arg releaseNotes "${release_notes}" \
             --arg deviceModelId "${DEVICE_MODEL_ID}" \
-            --arg deviceModel "${BOARD_SLUG}" \
+            --arg deviceModel "${FW_TARGET}" \
             --arg version "${FIRMWARE_VERSION}" \
             --arg checksumSha256 "${{ steps.release.outputs.sha256 }}" \
             --arg signatureEd25519 "${{ steps.release.outputs.signature_ed25519 }}" \

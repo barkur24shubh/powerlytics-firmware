@@ -1,0 +1,354 @@
+{
+  "v": 1,
+  "device_id": "6af82bd4d57ed01438393a01",
+  "configId": "cfg-rich-0002",
+  "imei": "863110085129610",
+  "apiKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+  "deploymentId": "dep-0002",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "telemetryInterval": 2000,
+  "inputMode": "dry",
+  "relayLinkLossSafeMs": 120000,
+  "telemetry": {
+    "sampleIntervalMs": 50,
+    "sendFullSnapshot": true,
+    "eventCapPerInterval": 8
+  },
+  "points": [
+    {
+      "key": "DI_1",
+      "name": "Door",
+      "kind": "digital",
+      "enabled": true,
+      "digital": {
+        "activeHigh": true
+      },
+      "rules": [
+        {
+          "type": "rising_edge",
+          "enabled": true,
+          "severity": "warning",
+          "contextKeys": [
+            "AI_1",
+            "DI_3"
+          ]
+        },
+        {
+          "type": "falling_edge",
+          "enabled": true,
+          "severity": "info"
+        }
+      ]
+    },
+    {
+      "key": "DI_3",
+      "name": "Pump run",
+      "kind": "digital",
+      "enabled": true,
+      "digital": {
+        "activeHigh": false
+      },
+      "rules": []
+    },
+    {
+      "key": "DI_7",
+      "name": "Water meter",
+      "kind": "counter",
+      "enabled": true,
+      "digital": {
+        "edge": "rising",
+        "debounceMs": 5,
+        "filterUs": 20,
+        "counterWidth": 32,
+        "rolloverAt": 1000000
+      },
+      "scale": 0.5,
+      "offset": 0,
+      "unit": "L",
+      "rules": []
+    },
+    {
+      "key": "DI_8",
+      "name": "Gas meter",
+      "kind": "counter",
+      "enabled": true,
+      "digital": {
+        "edge": "falling",
+        "debounceMs": 10
+      },
+      "rules": []
+    },
+    {
+      "key": "AI_1",
+      "name": "Tank level",
+      "kind": "analog",
+      "enabled": true,
+      "scale": 2.0,
+      "offset": 0,
+      "unit": "m",
+      "analog": {
+        "currentRange": "4_20"
+      },
+      "rules": [
+        {
+          "type": "threshold_high",
+          "enabled": true,
+          "severity": "critical",
+          "durationMs": 200,
+          "recoveryDurationMs": 200,
+          "high": 30.0,
+          "hysteresis": 1.0,
+          "actPort": "RO_1",
+          "actRaise": 1,
+          "actClear": 0,
+          "latchMode": "latch_until_normal"
+        }
+      ]
+    },
+    {
+      "key": "AI_3",
+      "name": "Temperature",
+      "kind": "analog",
+      "enabled": true,
+      "scale": 0.1,
+      "offset": -50,
+      "unit": "C",
+      "rules": [
+        {
+          "type": "out_of_range",
+          "enabled": true,
+          "severity": "warning",
+          "durationMs": 0,
+          "low": 10.0,
+          "high": 80.0,
+          "hysteresis": 2.0
+        }
+      ]
+    },
+    {
+      "key": "RO_1",
+      "name": "Pump",
+      "kind": "relay",
+      "enabled": true,
+      "safeState": "ON",
+      "rules": []
+    },
+    {
+      "key": "RO_2",
+      "name": "Siren",
+      "kind": "relay",
+      "enabled": true,
+      "safeState": "OFF",
+      "rules": []
+    },
+    {
+      "key": "MI_1",
+      "kind": "modbus",
+      "slaves": [
+        {
+          "unique_slave_id": "meter-1",
+          "name": "Energy meter",
+          "slaveId": 3,
+          "serial": {
+            "baudRate": 19200,
+            "dataBits": 8,
+            "stopBits": 1,
+            "parity": "even"
+          },
+          "polling": {
+            "intervalMs": 500,
+            "timeoutMs": 300,
+            "retries": 1
+          },
+          "reads": [
+            {
+              "readId": "r0",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 0,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            },
+            {
+              "readId": "r1",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 2,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            },
+            {
+              "readId": "r2",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 4,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            },
+            {
+              "readId": "r3",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 6,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            },
+            {
+              "readId": "r4",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 8,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            },
+            {
+              "readId": "r5",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 10,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            },
+            {
+              "readId": "r6",
+              "name": "Voltage L1",
+              "tag": "v_l1",
+              "kind": "analog",
+              "func": 4,
+              "start": 12,
+              "qty": 2,
+              "dataType": "float32",
+              "endianness": "ABCD",
+              "scale": 1,
+              "offset": 0,
+              "unit": "V",
+              "rules": [
+                {
+                  "type": "threshold_low",
+                  "enabled": true,
+                  "severity": "warning",
+                  "durationMs": 0,
+                  "low": 5.0,
+                  "hysteresis": 0.5
+                }
+              ]
+            }
+          ],
+          "writes": [
+            {
+              "writeId": "setpoint",
+              "object": "holding",
+              "address": 300,
+              "dataType": "int16",
+              "scale": 0.1,
+              "min": 0,
+              "max": 100,
+              "step": 0.5
+            },
+            {
+              "writeId": "pump_coil",
+              "object": "coil",
+              "address": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
