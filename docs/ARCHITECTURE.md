@@ -88,6 +88,10 @@ change and a supervised re-flash of every unit, so it is not done.
   `products/<p>/` builds that product's targets and every target built on `<p>`'s hardware; a change in
   `platform/`, `profiles/`, `vendor/`, `cmake/` or the build scripts builds every target; docs and host
   tests build none. Every build runs twice to prove the image is reproducible.
+- CI and releases use the pinned Arm GNU toolchain 13.3.rel1 (`scripts/install_arm_toolchain.sh`), the
+  GCC of the STM32CubeIDE tools. The `-O0` app has about 4 KB left below the config sector at
+  0x08060000; GCC 14 needs 4.6 KB more and does not fit, so a compiler upgrade needs `-Og` or a smaller
+  image first.
 - Each product has its own version in `products/<p>/include/app_firmware.h`
   (`scripts/set_firmware_version.sh <version> <label> <product>`).
 - A release is a tag: `git tag <product>/<variant>/v<version>` and push it. `upload-firmware-to-r2.yml`

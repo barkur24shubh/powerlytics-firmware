@@ -2,7 +2,7 @@
 #
 # The compiler is found in this order:
 #   1. TOOLBIN (environment), the folder holding arm-none-eabi-gcc
-#   2. arm-none-eabi-gcc on PATH (CI installs it with apt)
+#   2. arm-none-eabi-gcc on PATH (CI and releases: scripts/install_arm_toolchain.sh, Arm GNU 13.3.rel1)
 #   3. the GNU tools bundled with STM32CubeIDE on macOS
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
