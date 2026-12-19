@@ -1,0 +1,160 @@
+== 01_mfm384_2x20.json
+  parse ok
+  cfg bytes=12932 fnv=7c403c38 device=6af82bffd57ed01438393b29 config=cfg-ems-modbus-2x20 imei=863110085129610 deployment=dep-ems-0001
+  cfg telemetry=60000 sample=50 full=1 cap=8 proto=1 flags=0x0000 header=0 debug=0x81
+  point MI_1 kind=5 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  slave 1 id=1 baud=9600 8/0/1 every=5000 timeout=500 retries=1 reads=20 writes=0
+  slave 2 id=2 baud=9600 8/0/1 every=5000 timeout=500 retries=1 reads=20 writes=0
+  flash slotA fnv=4f0814f3 slotB fnv=4847ddc5
+  load ok same=yes
+  flash after 2nd save slotA fnv=4f0814f3 slotB fnv=6512817d
+  identity note_config 6af82bffd57ed01438393b29
+  input mode 0
+  valid=1 config=cfg-ems-modbus-2x20 hash= interval=60000 relayflags=0x0000
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  t=1000 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-ems-modbus-2x20","configHash":"","bootId":"host-boot-0001","seq":1,"ts":"2026-12-19T10:00:01+05:30","values":{"MI_1":[{"slaveId":"1","registers":[{"readId":"00001000-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"}]},{"slaveId":"2","registers":[{"readId":"00002000-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:00+05:30","maxTs":"2026-12-19T10:00:00+05:30"}]}]}}
+  relay allowed RO_1 on=1 off=1 RO_2 on=1 off=1 RO_9=1
+  reported relays valid=0 mask=0x00 events_dropped=0
+  write setpoint 42.5 -> refused unknown_write_point
+  write setpoint 1000 -> refused unknown_write_point
+  write setpoint 3.3 -> refused unknown_write_point
+  write pump_coil 1 -> refused unknown_write_point
+  write nope 1 -> refused unknown_write_point
+  last telemetry seq=1 len=589
+== 02_too_many_reads.json
+  parse error: too_many_reads
+== 03_mfm384_fast_poll.json
+  parse ok
+  cfg bytes=12932 fnv=15cf156d device=6af82bffd57ed01438393b29 config=cfg-ems-modbus-fast imei=863110085129610 deployment=dep-ems-0001
+  cfg telemetry=3000 sample=50 full=1 cap=8 proto=1 flags=0x0000 header=0 debug=0x81
+  point MI_1 kind=5 en=1 edge=2 ah=1 width=32 union=0 deb=50 roll=4294967295 scale=1 off=0 unit= rules=0
+  slave 1 id=1 baud=9600 8/0/1 every=50 timeout=20 retries=1 reads=20 writes=0
+  slave 2 id=2 baud=9600 8/0/1 every=50 timeout=20 retries=1 reads=20 writes=0
+  flash slotA fnv=ec42849b slotB fnv=4847ddc5
+  load ok same=yes
+  flash after 2nd save slotA fnv=ec42849b slotB fnv=bf926419
+  identity note_config 6af82bffd57ed01438393b29
+  input mode 0
+  valid=1 config=cfg-ems-modbus-fast hash= interval=3000 relayflags=0x0000
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  t=5500 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-ems-modbus-fast","configHash":"","bootId":"host-boot-0001","seq":2,"ts":"2026-12-19T10:00:05+05:30","values":{"MI_1":[{"slaveId":"1","registers":[{"readId":"00001000-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00001001-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00001002-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00001003-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00001004-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00001005-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00001006-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00001007-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00001008-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00001009-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"}]},{"slaveId":"2","registers":[{"readId":"00002000-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00002001-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00002002-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00002003-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00002004-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:04+05:30","maxTs":"2026-12-19T10:00:04+05:30"},{"readId":"00002005-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00002006-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00002007-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00002008-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"},{"readId":"00002009-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:05+05:30"}]}]}}
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  relay allowed RO_1 on=1 off=1 RO_2 on=1 off=1 RO_9=1
+  reported relays valid=0 mask=0x00 events_dropped=0
+  write setpoint 42.5 -> refused unknown_write_point
+  write setpoint 1000 -> refused unknown_write_point
+  write setpoint 3.3 -> refused unknown_write_point
+  write pump_coil 1 -> refused unknown_write_point
+  write nope 1 -> refused unknown_write_point
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  t=8500 TELEMETRY {"v":1,"type":"telemetry","imei":"863110085129610","configId":"cfg-ems-modbus-fast","configHash":"","bootId":"host-boot-0001","seq":3,"ts":"2026-12-19T10:00:08+05:30","values":{"MI_1":[{"slaveId":"1","registers":[{"readId":"00001000-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00001001-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00001002-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00001003-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00001004-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00001005-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001006-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001007-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001008-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001009-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001010-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001011-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001012-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001013-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001014-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00001015-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00001016-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00001017-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00001018-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00001019-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"}]},{"slaveId":"2","registers":[{"readId":"00002000-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00002001-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00002002-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00002003-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00002004-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:06+05:30"},{"readId":"00002005-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002006-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002007-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002008-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002009-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:07+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002010-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002011-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002012-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002013-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002014-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:05+05:30","maxTs":"2026-12-19T10:00:07+05:30"},{"readId":"00002015-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00002016-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00002017-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00002018-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"},{"readId":"00002019-1111-4222-8333-444455556666","last":0.000,"min":0.000,"max":0.000,"avg":0.000,"minTs":"2026-12-19T10:00:06+05:30","maxTs":"2026-12-19T10:00:08+05:30"}]}]}}
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  modbus serial 9600 8N1
+  last telemetry seq=3 len=7087
+== store 01_mfm384_2x20.json
+  identity note_config 6af82bffd57ed01438393b29
+  input mode 0
+  debug console 1
+  identity note_config 6af82bffd57ed01438393b29
+  input mode 0
+  debug console 1
+  result=0 reason= valid=1 config=cfg-ems-modbus-2x20 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=21fb4e5d same as legacy sequence: result=yes flash=yes workspace=yes
+== store 02_too_many_reads.json
+  result=1 reason=too_many_reads valid=1 config=cfg-ems-modbus-2x20 hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=4f731dc5 same as legacy sequence: result=yes flash=yes workspace=yes
+== store 03_mfm384_fast_poll.json
+  identity note_config 6af82bffd57ed01438393b29
+  input mode 0
+  debug console 1
+  identity note_config 6af82bffd57ed01438393b29
+  input mode 0
+  debug console 1
+  result=0 reason= valid=1 config=cfg-ems-modbus-fast hash=5f2b9c1d0e3a4b6c7d8e9f00112233445566778899aabbccddeeff0011223344
+  flash fnv=ca8c4139 same as legacy sequence: result=yes flash=yes workspace=yes

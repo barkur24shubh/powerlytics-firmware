@@ -76,6 +76,8 @@ target_compile_definitions(${FW_APP} PRIVATE
   DEBUG
   ${FW_MCU_DEFINES}
   ${FW_FEATURE_DEFINES}
+  # Variant limits (variant.cmake FW_APP_DEFINES), e.g. Modbus slots: compile definitions, so every file sees the same struct sizes.
+  ${FW_APP_DEFINES}
   # The OTA target, the same string the bootloader gets as OTA_DEVICE_MODEL (app_firmware.h: APP_DEVICE_MODEL).
   APP_FW_TARGET="${FW_TARGET}"
 )

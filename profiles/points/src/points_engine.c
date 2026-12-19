@@ -22,11 +22,15 @@
 #include <string.h>
 #include <strings.h>
 
+#ifndef ENGINE_JSON_MAX   /* telemetry buffer; a variant may size it (FW_APP_DEFINES) */
 #define ENGINE_JSON_MAX        8192U
+#endif
 #define ENGINE_EVENT_MAX       512U
 /* Events waiting to be published. Each takes one publish (seconds on the modem), so a burst of edges from several inputs
  * outlasts a queue of 8 (bench test 2026-12-17: 80 edges in 16 s lost most of them and delivered the rest up to 60 s late). */
+#ifndef ENGINE_EVENT_SLOTS   /* a variant may size it (FW_APP_DEFINES) */
 #define ENGINE_EVENT_SLOTS     12U
+#endif
 #define ENGINE_EVENT_QUEUE     (ENGINE_EVENT_SLOTS + 1U)
 #define ENGINE_MB_REG_MAX      125U
 #define ENGINE_SEQ_W25Q_ADDR   0x050000UL
@@ -45,10 +49,25 @@
 #define BOARD_AI_COUNT 10U
 #endif
 
+#ifndef BOARD_RELAY_COUNT
+#define BOARD_RELAY_COUNT 5U
+#endif
+
 #define ENGINE_MAX_DI_CHANNELS 8U
 #define ENGINE_MAX_AI_CHANNELS 10U
+#ifndef FW_FEATURE_IO_POINTS
+#define FW_FEATURE_IO_POINTS 1
+#endif
+#if FW_FEATURE_IO_POINTS
 #define ENGINE_DI_CHANNELS ((BOARD_DI_COUNT < ENGINE_MAX_DI_CHANNELS) ? BOARD_DI_COUNT : ENGINE_MAX_DI_CHANNELS)
 #define ENGINE_AI_CHANNELS ((BOARD_AI_COUNT < ENGINE_MAX_AI_CHANNELS) ? BOARD_AI_COUNT : ENGINE_MAX_AI_CHANNELS)
+#define ENGINE_RELAY_CHANNELS BOARD_RELAY_COUNT
+#else
+/* Modbus-only variant: no analog, digital or relay point is sampled, raised or reported. */
+#define ENGINE_DI_CHANNELS 0U
+#define ENGINE_AI_CHANNELS 0U
+#define ENGINE_RELAY_CHANNELS 0U
+#endif
 
 /* Analog alarm state machine lives in app_rule_eval.c (host-tested). */
 typedef app_rule_runtime_t rule_runtime_t;
@@ -1834,10 +1853,7 @@ const char *points_engine_build_telemetry(void)
     analog_reset_interval(&s_ai[i]);
   }
 
-#ifndef BOARD_RELAY_COUNT
-#define BOARD_RELAY_COUNT 5U
-#endif
-  for (uint8_t i = 0U; i < BOARD_RELAY_COUNT; i++) {
+  for (uint8_t i = 0U; i < ENGINE_RELAY_CHANNELS; i++) {
     /* Relay outputs are reported even when their point is disabled: a
      * relay can still be switched while "inactive", and this report is how
      * the platform learns the real output state (after a reboot the relays

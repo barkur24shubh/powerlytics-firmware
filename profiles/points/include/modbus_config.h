@@ -108,10 +108,20 @@
 
 /* ---------- Limits ---------- */
 
+/* A variant may size these with FW_APP_DEFINES in its variant.cmake (compile definitions, so every file sees the same
+ * struct sizes); the defaults are the Powerlytics B1 layout the units in the field store. */
+#ifndef MODBUS_MAX_SLAVES
 #define MODBUS_MAX_SLAVES            4u
+#endif
+#ifndef MODBUS_MAX_READS_PER_SLAVE
 #define MODBUS_MAX_READS_PER_SLAVE   6u
+#endif
+#ifndef MODBUS_MAX_WRITES_PER_SLAVE
 #define MODBUS_MAX_WRITES_PER_SLAVE  4u   /* memory-bound: 4 x 64 B per slave, in RAM twice and in the flash slot */
+#endif
+#ifndef POWERLYTICS_MAX_POINTS
 #define POWERLYTICS_MAX_POINTS        24u
+#endif
 #define POWERLYTICS_MAX_RULES_PER_POINT 2u
 
 /* ---------- String sizes ---------- */
@@ -364,9 +374,17 @@ typedef struct {
 
 } modbus_cfg_t;
 
+/* Version 4 images exist only in the default (Powerlytics B1) layout: units in the field may still hold one. A variant with
+ * other limits has no older images, so it accepts only its own length (a config of another layout is not loaded). */
+#define MODBUS_CFG_DEFAULT_LAYOUT (MODBUS_MAX_SLAVES == 4u && MODBUS_MAX_READS_PER_SLAVE == 6u && \
+                                   MODBUS_MAX_WRITES_PER_SLAVE == 4u && POWERLYTICS_MAX_POINTS == 24u)
+#if MODBUS_CFG_DEFAULT_LAYOUT
 /* Length of a version 4 stored image (everything before the write points). */
 #define MODBUS_CFG_V4_LENGTH  13040u
 _Static_assert(offsetof(modbus_cfg_t, write_count) == MODBUS_CFG_V4_LENGTH, "the write points must start exactly where a version 4 image ends");
+#else
+#define MODBUS_CFG_V4_LENGTH  0u   /* no length matches: no version 4 image is accepted */
+#endif
 
 #ifndef POWERLYTICS_UART_DEBUG_ENABLED
 #define POWERLYTICS_UART_DEBUG_ENABLED 1U

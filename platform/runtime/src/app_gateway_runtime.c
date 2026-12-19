@@ -125,14 +125,24 @@ static uint8_t publish_hello_once(void)
         if (idx < 0 || idx >= (int)sizeof(payload)) return 0U; \
     } \
 } while (0)
-    APPEND_CHANNELS("AI_", BOARD_AI_COUNT);
-    idx += snprintf(payload + idx, sizeof(payload) - (size_t)idx, "],\"DI\":[");
 #ifndef BOARD_COUNTER_COUNT
 #define BOARD_COUNTER_COUNT 0U
 #endif
+#ifndef FW_FEATURE_IO_POINTS
+#define FW_FEATURE_IO_POINTS 1
+#endif
+    /* A Modbus-only variant (IO_POINTS off) announces empty AI, DI and RO lists: its inputs and relays are not points. */
+#if FW_FEATURE_IO_POINTS
+    APPEND_CHANNELS("AI_", BOARD_AI_COUNT);
+#endif
+    idx += snprintf(payload + idx, sizeof(payload) - (size_t)idx, "],\"DI\":[");
+#if FW_FEATURE_IO_POINTS
     APPEND_CHANNELS("DI_", BOARD_DI_COUNT + BOARD_COUNTER_COUNT);
+#endif
     idx += snprintf(payload + idx, sizeof(payload) - (size_t)idx, "],\"RO\":[");
+#if FW_FEATURE_IO_POINTS
     APPEND_CHANNELS("RO_", BOARD_RELAY_COUNT);
+#endif
     idx += snprintf(payload + idx, sizeof(payload) - (size_t)idx, "]");
 #ifdef BOARD_MODBUS_UART_INSTANCE
     idx += snprintf(payload + idx, sizeof(payload) - (size_t)idx, ",\"MI\":[\"MI_1\"]");

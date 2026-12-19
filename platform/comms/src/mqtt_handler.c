@@ -88,7 +88,9 @@ static uint8_t s_consecutive_mqtt_subscribe_fail = 0;
 uint8_t SIM800_SendATCommand2(const char *command, const char *expected, uint32_t timeout, bool flush_rx);
 uint8_t SendCommandWithRetry(const char *cmd, const char *expected, uint16_t timeout, uint8_t retries);
 
+#ifndef MQTT_MAX_PAYLOAD   /* a variant with a larger configuration raises it (FW_APP_DEFINES) */
 #define MQTT_MAX_PAYLOAD (1024U * 8U)
+#endif
 #define CONFIG_HASH_HEX_LEN                  64U
 #define MQTT_RX_POLL_WAIT_MS                 100UL
 
@@ -2104,6 +2106,14 @@ static uint8_t handle_actuation_cjson(cJSON *root)
         publish_actuation_ack(id_str, "FAILED", why);
         return 1U;
     }
+#if defined(FW_FEATURE_IO_POINTS) && !FW_FEATURE_IO_POINTS
+    else if (strcmp(action_str, "TURN_ON") == 0 || strcmp(action_str, "TURN_OFF") == 0 || strcmp(action_str, "TOGGLE") == 0)
+    {
+        /* Modbus-only variant: the board's relays are not points, so no command may switch them. */
+        fail_reason = "unknown_port";
+        ok = 0U;
+    }
+#endif
     else if (strcmp(action_str, "TURN_ON") == 0)
     {
         if (!app_profile_relay_command_allowed(port_str, 1U)) fail_reason = "rule_active";

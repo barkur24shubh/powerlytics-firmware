@@ -44,6 +44,10 @@ run ota_signature bash -c "\"${CC}\" -std=c11 -O2 -Wall -Wextra \
 
 # Points profile golden: parsing, stored configuration, telemetry, events, rules, Modbus (fake hardware).
 run points_golden "${ROOT}/tests/host/points_golden.sh"
+# The same for the VidhyutMetrics Modbus-only variant's limits (products/vidhyut-metrics/variants/b1-v4-c-modbus).
+run points_golden_modbus env POINTS_GOLDEN=points-modbus \
+  POINTS_DEFINES="-DMODBUS_MAX_SLAVES=2U -DMODBUS_MAX_READS_PER_SLAVE=20U -DPOWERLYTICS_MAX_POINTS=4U -DENGINE_JSON_MAX=9216U -DENGINE_EVENT_SLOTS=6U -DFW_FEATURE_IO_POINTS=0" \
+  "${ROOT}/tests/host/points_golden.sh"
 # Every MQTT topic and JSON field name the firmware writes.
 run contract_strings python3 "${ROOT}/tests/host/contract_strings.py"
 # The release workflow's tag and version checks, and that every firmware target is unique.

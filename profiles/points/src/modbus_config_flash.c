@@ -153,7 +153,7 @@ static bool cfg_is_valid(const modbus_cfg_t *cfg)
   if (cfg->magic != MODBUS_CFG_MAGIC) return false;
   /* Version 5 is the current image; a version 4 image (before write points) is its prefix and still loads. */
   if (!((cfg->version == MODBUS_CFG_VERSION && cfg->length == sizeof(modbus_cfg_t)) ||
-        (cfg->version == MODBUS_CFG_VERSION_PREV && cfg->length == MODBUS_CFG_V4_LENGTH))) return false;
+        (MODBUS_CFG_V4_LENGTH != 0u && cfg->version == MODBUS_CFG_VERSION_PREV && cfg->length == MODBUS_CFG_V4_LENGTH))) return false;
 
   if (cfg->slave_count > MODBUS_MAX_SLAVES) return false;
   if (cfg->point_count > POWERLYTICS_MAX_POINTS) return false;
@@ -179,7 +179,7 @@ static void cfg_normalise(modbus_cfg_t *out)
 
 static uint8_t cfg_length_ok(uint32_t length)
 {
-  return (length == sizeof(modbus_cfg_t) || length == MODBUS_CFG_V4_LENGTH) ? 1U : 0U;
+  return (length == sizeof(modbus_cfg_t) || (MODBUS_CFG_V4_LENGTH != 0u && length == MODBUS_CFG_V4_LENGTH)) ? 1U : 0U;
 }
 
 /* The body is the current size, or the version 4 size (the write points then read as zero). */
