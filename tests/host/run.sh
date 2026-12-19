@@ -16,6 +16,10 @@ run() { # run <name> <command...>
     echo "PASS  ${name}"
   else
     echo "FAIL  ${name}"; sed 's/^/      /' "${OUT}/${name}.log"; failed=1
+    # In GitHub Actions, also as an annotation: readable on the run page without opening the log.
+    if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+      echo "::error title=host test ${name} failed::$(tail -c 3000 "${OUT}/${name}.log" | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
+    fi
   fi
 }
 
