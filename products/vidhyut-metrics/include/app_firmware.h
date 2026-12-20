@@ -8,8 +8,8 @@
  * Bump with scripts/set_firmware_version.sh <version> <build-label> vidhyut-metrics; release with a tag
  * vidhyut-metrics/<variant>/v<version> (.github/workflows/upload-firmware-to-r2.yml).
  */
-#define APP_FIRMWARE_VERSION       "1.0.0"
-#define APP_FIRMWARE_BUILD         "2026-12-19-first-build"
+#define APP_FIRMWARE_VERSION       "1.0.1"
+#define APP_FIRMWARE_BUILD         "2026-12-20-grouped-modbus-reads"
 /* The OTA target (variant.cmake FW_TARGET): reported as device_model and checked against OTA commands,
  * the same string the bootloader verifies signatures with. */
 #ifdef APP_FW_TARGET
