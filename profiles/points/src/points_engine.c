@@ -1,4 +1,5 @@
 #include "points_engine.h"
+#include "mb_plan.h"
 #include "app_mem.h"
 #include "app_rule_eval.h"
 #include "app_rule_action.h"
@@ -143,7 +144,13 @@ static digital_runtime_t s_di[8];
 static analog_runtime_t s_ai[10];
 static modbus_read_runtime_t s_mi[MODBUS_MAX_SLAVES][MODBUS_MAX_READS_PER_SLAVE];
 static uint32_t s_modbus_next_poll[MODBUS_MAX_SLAVES];
+/* Index of the next request group to poll for each slave (groups are planned from the reads by mb_plan_groups). */
 static uint8_t s_modbus_next_read[MODBUS_MAX_SLAVES];
+static mb_group_t s_mb_groups[MODBUS_MAX_SLAVES][MODBUS_MAX_READS_PER_SLAVE] APP_CCMRAM;
+static uint8_t s_mb_order[MODBUS_MAX_SLAVES][MODBUS_MAX_READS_PER_SLAVE] APP_CCMRAM;
+/* Reads a meter refused as part of a group (Modbus exception): polled on their own until the next configuration. */
+static uint8_t s_mb_solo[MODBUS_MAX_SLAVES][MODBUS_MAX_READS_PER_SLAVE] APP_CCMRAM;
+static uint8_t s_mb_group_count[MODBUS_MAX_SLAVES];
 
 /* CPU-only JSON storage lives in CCM so normal SRAM remains available to DMA and FreeRTOS. */
 static char s_telemetry_json[ENGINE_JSON_MAX] APP_CCMRAM;
@@ -1177,6 +1184,49 @@ static void evaluate_modbus_digital_rules(const mb_read_item_t *rc,
   }
 }
 
+/* Takes one read's registers (already fetched, alone or as part of a group) into its runtime state and rules. */
+static void mb_apply_read(uint8_t si, uint8_t ri, const uint16_t *regs)
+{
+  const mb_slave_cfg_t *sc = &s_cfg.slaves[si];
+  const mb_read_item_t *rc = &sc->reads[ri];
+  float value = modbus_decode_value(rc, regs);
+  modbus_read_runtime_t *rt = &s_mi[si][ri];
+  rt->retry_attempt = 0U;
+  uint8_t digital_changed = 0U;
+  uint8_t digital_previous = 0U;
+  uint8_t digital_current = 0U;
+  uint32_t primask = critical_enter();
+  rt->present = 1U;
+  if (rc->kind == POWERLYTICS_MODBUS_KIND_ANALOG) {
+    analog_sample(&rt->analog, value);
+    rt->last = value;
+  } else if (rc->kind == POWERLYTICS_MODBUS_KIND_COUNTER) {
+    uint32_t current = modbus_decode_u32(rc, regs);
+    if (!rt->seeded) {
+      rt->counter_baseline = current;
+      rt->seeded = 1U;
+    }
+    rt->counter_last = current;
+    rt->last = value;
+  } else if (rc->kind == POWERLYTICS_MODBUS_KIND_DIGITAL) {
+    digital_changed = update_modbus_digital(rt, value,
+                                             &digital_previous,
+                                             &digital_current);
+  } else {
+    rt->raw_last = modbus_decode_u32(rc, regs);
+    rt->last = value;
+    rt->seeded = 1U;
+  }
+  critical_exit(primask);
+
+  if (rc->kind == POWERLYTICS_MODBUS_KIND_ANALOG) {
+    evaluate_analog_rules("MI_1", sc->unique_slave_id, rc->read_id,
+                          rc->rules, rt->analog.rules, rc->rule_count, value);
+  } else if (rc->kind == POWERLYTICS_MODBUS_KIND_DIGITAL && digital_changed) {
+    evaluate_modbus_digital_rules(rc, sc, digital_previous, digital_current);
+  }
+}
+
 static void poll_one_modbus_due(uint32_t now)
 {
   if (!s_cfg_valid || s_cfg.slave_count == 0U || !s_mbm) return;
@@ -1195,70 +1245,50 @@ static void poll_one_modbus_due(uint32_t now)
     }
     s_next_slave = (uint8_t)((si + 1U) % s_cfg.slave_count);
 
-    uint8_t ri = s_modbus_next_read[si];
-    if (ri >= sc->read_count) ri = 0U;
-    const mb_read_item_t *rc = &sc->reads[ri];
-    uint16_t qty = rc->qty ? rc->qty : 1U;
+    uint8_t gi = s_modbus_next_read[si];
+    if (gi >= s_mb_group_count[si]) gi = 0U;
+    const mb_group_t *g = &s_mb_groups[si][gi];
+    uint16_t qty = g->qty;
     if (qty > ENGINE_MB_REG_MAX) qty = ENGINE_MB_REG_MAX;
+    uint8_t first_ri = s_mb_order[si][g->first];
 
     HAL_StatusTypeDef st = HAL_ERROR;
     if (mb_apply_slave_serial(sc) == HAL_OK) {
-      st = mb_read_by_func(rc->func, sc->slave_id, rc->start_reg, qty,
+      st = mb_read_by_func(g->func, sc->slave_id, g->start, qty,
                            sc->timeout_ms ? sc->timeout_ms : ENGINE_MODBUS_DEFAULT_TIMEOUT_MS,
                            s_mb_regs);
     }
 
     if (st == HAL_OK) {
-      float value = modbus_decode_value(rc, s_mb_regs);
-      modbus_read_runtime_t *rt = &s_mi[si][ri];
-      rt->retry_attempt = 0U;
-      uint8_t digital_changed = 0U;
-      uint8_t digital_previous = 0U;
-      uint8_t digital_current = 0U;
-      uint32_t primask = critical_enter();
-      rt->present = 1U;
-      if (rc->kind == POWERLYTICS_MODBUS_KIND_ANALOG) {
-        analog_sample(&rt->analog, value);
-        rt->last = value;
-      } else if (rc->kind == POWERLYTICS_MODBUS_KIND_COUNTER) {
-        uint32_t current = modbus_decode_u32(rc, s_mb_regs);
-        if (!rt->seeded) {
-          rt->counter_baseline = current;
-          rt->seeded = 1U;
-        }
-        rt->counter_last = current;
-        rt->last = value;
-      } else if (rc->kind == POWERLYTICS_MODBUS_KIND_DIGITAL) {
-        digital_changed = update_modbus_digital(rt, value,
-                                                 &digital_previous,
-                                                 &digital_current);
-      } else {
-        rt->raw_last = modbus_decode_u32(rc, s_mb_regs);
-        rt->last = value;
-        rt->seeded = 1U;
+      s_mi[si][first_ri].retry_attempt = 0U;
+      for (uint8_t k = 0U; k < g->count; k++) {
+        uint8_t ri = s_mb_order[si][g->first + k];
+        mb_apply_read(si, ri, &s_mb_regs[sc->reads[ri].start_reg - g->start]);
       }
-      critical_exit(primask);
-
-      if (rc->kind == POWERLYTICS_MODBUS_KIND_ANALOG) {
-        evaluate_analog_rules("MI_1", sc->unique_slave_id, rc->read_id,
-                              rc->rules, rt->analog.rules, rc->rule_count, value);
-      } else if (rc->kind == POWERLYTICS_MODBUS_KIND_DIGITAL && digital_changed) {
-        evaluate_modbus_digital_rules(rc, sc, digital_previous, digital_current);
-      }
+    } else if (st == HAL_ERROR && g->count > 1U) {
+      /* The meter answered but refused the grouped request (exception, e.g. a reserved address in the gap): read
+       * these registers one by one from now on, until the next configuration. Nothing is marked missing yet. */
+      print("[MODBUS] slave %u refused fc%u %u+%u, reading its %u registers one by one\r\n", (unsigned)sc->slave_id,
+            (unsigned)g->func, (unsigned)g->start, (unsigned)qty, (unsigned)g->count);
+      for (uint8_t k = 0U; k < g->count; k++) s_mb_solo[si][s_mb_order[si][g->first + k]] = 1U;
+      s_mb_group_count[si] = mb_plan_groups(sc->reads, sc->read_count, s_mb_solo[si], s_mb_groups[si], s_mb_order[si]);
+      s_modbus_next_read[si] = 0U;
+      s_modbus_next_poll[si] = HAL_GetTick() + 10U;
+      return;
     } else {
-      modbus_read_runtime_t *rt = &s_mi[si][ri];
+      modbus_read_runtime_t *rt = &s_mi[si][first_ri];
       if (rt->retry_attempt < sc->retries) {
         rt->retry_attempt++;
         s_modbus_next_poll[si] = HAL_GetTick() + 10U; /* now was taken before the transaction */
         return;
       }
       rt->retry_attempt = 0U;
-      /* Every try failed (no answer, bad CRC, exception): the register has no current value. It is left out of the
-       * telemetry until a read succeeds again, rather than reporting the old value or a 0 as if it were live. */
-      rt->present = 0U;
+      /* Every try failed (no answer, bad CRC, exception): these registers have no current value. They are left out of
+       * the telemetry until a read succeeds again, rather than reporting the old value or a 0 as if it were live. */
+      for (uint8_t k = 0U; k < g->count; k++) s_mi[si][s_mb_order[si][g->first + k]].present = 0U;
     }
 
-    s_modbus_next_read[si] = (uint8_t)((ri + 1U) % sc->read_count);
+    s_modbus_next_read[si] = (uint8_t)((gi + 1U) % s_mb_group_count[si]);
     s_modbus_next_poll[si] = HAL_GetTick() + interval;
     return;
   }
@@ -1541,6 +1571,11 @@ void points_engine_apply_config(const modbus_cfg_t *cfg)
   memset(s_di_rule_suppressed, 0, sizeof(s_di_rule_suppressed));
   memset(s_modbus_next_poll, 0, sizeof(s_modbus_next_poll));
   memset(s_modbus_next_read, 0, sizeof(s_modbus_next_read));
+  memset(s_mb_solo, 0, sizeof(s_mb_solo));
+  for (uint8_t si = 0U; si < s_cfg.slave_count && si < MODBUS_MAX_SLAVES; si++) {
+    s_mb_group_count[si] = mb_plan_groups(s_cfg.slaves[si].reads, s_cfg.slaves[si].read_count, s_mb_solo[si],
+                                          s_mb_groups[si], s_mb_order[si]);
+  }
   s_events_this_interval = 0U;
   s_next_sample_ms = HAL_GetTick();
   critical_exit(primask);

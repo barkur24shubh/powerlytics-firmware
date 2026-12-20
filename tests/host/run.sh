@@ -34,6 +34,7 @@ build_and_run port_key     "-std=c11 -Wall -Wextra -I'${ROOT}/platform/io/includ
 build_and_run identity     "-std=c11 -Wall -Wextra -I'${ROOT}/platform/core/include' '${ROOT}/tests/host/identity_host_test.c' '${ROOT}/platform/core/src/app_identity_core.c'"
 build_and_run config_store "-std=c11 -Wall -Wextra -I'${ROOT}/tests/host/stubs' -I'${ROOT}/platform/drivers/include' -I'${ROOT}/platform/core/include' '${ROOT}/tests/host/config_store_host_test.c' '${ROOT}/platform/core/src/app_config_store.c'"
 build_and_run sha256       "-std=c11 -Wall -Wextra -I'${ROOT}/platform/core/include' '${ROOT}/tests/host/sha256_host_test.c' '${ROOT}/platform/core/src/sha256.c'"
+build_and_run mb_plan      "-std=c11 -Wall -Wextra -I'${ROOT}/profiles/points/include' -I'${ROOT}/products/powerlytics/variants/b1-v4-c' -I'${ROOT}/products/powerlytics/include' -I'${ROOT}/platform/rules/include' -I'${ROOT}/tests/host/stubs' '${ROOT}/tests/host/mb_plan_host_test.c' '${ROOT}/profiles/points/src/mb_plan.c'"
 
 # OTA signature: the device's Ed25519 check against the message the release workflow signs.
 run ota_signature bash -c "\"${CC}\" -std=c11 -O2 -Wall -Wextra \

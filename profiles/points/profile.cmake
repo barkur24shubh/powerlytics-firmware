@@ -3,6 +3,7 @@
 set(_pts "${FW_ROOT}/profiles/points/src")
 set(FW_PROFILE_SOURCES
   "${_pts}/config_apply.c"
+  "${_pts}/mb_plan.c"
   "${_pts}/modbus_config_flash.c"
   "${_pts}/modbus_config_json.c"
   "${_pts}/points_engine.c"
